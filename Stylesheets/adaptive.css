@@ -1,24 +1,31 @@
-/* Медиазапросы: от больших экранов к маленьким */
-
-@media (max-width: 1280px) {
-  .legend { gap: 12px; padding: 8px 14px; top: 24px; right: 24px; }
-  .side { left: 24px; }
+@media (max-width: 860px) {
+  .shelf { gap: 0; }
+  .tool { width: 88px; }
 }
 
-@media (max-width: 1000px) {
-  .legend { display: none; }
-  .hint { bottom: 120px; }
+/* Телефон: полка в два ряда, кнопки огня над ней */
+@media (max-width: 660px) {
+  :root { --edge: 8px; }
+  .shelf { left: 0; right: 0; bottom: 12px; flex-wrap: wrap; row-gap: 4px; transform: none; }
+  .shelf li { flex: 0 0 24%; display: flex; justify-content: center; }
+  .tool { width: 80px; gap: 0; font-size: 13px; }
+  .tool__pic { width: 64px; height: 64px; }
+  .tool__icon { width: 38px; height: 38px; }
+  .bellows { left: 0; right: 0; top: auto; bottom: 200px; flex-direction: row; justify-content: center; transform: none; }
+  .hint { bottom: 254px; }
+  .player { left: 8px; justify-content: space-between; gap: 0; }
 }
 
-@media (max-width: 760px) {
-  .side { top: 16px; left: 50%; transform: translateX(-50%); }
-    .add { width: auto; height: 44px; padding: 0 18px; flex-direction: row; gap: 8px; border-radius: 99px; }
-  .add__icon { width: 22px; height: 22px; }
+@media (max-width: 380px) {
+  .tempo { width: 40px; font-size: 14px; }
+  .volume { width: 46px; font-size: 13px; }
+}
 
-  .bar { bottom: 22px; gap: 8px 10px; padding: 8px 12px; flex-wrap: wrap; justify-content: center; border-radius: 28px; }
-  .tempo__label { display: none; }
-  .bar__divider { display: none; }
-  .play { width: 42px; height: 42px; }
-  .hint { bottom: auto; top: 76px; font-size: 12px; width: calc(100vw - 32px); }
-  .toast { top: 70px; }
+/* Низкий экран: телефон боком */
+@media (max-height: 520px) {
+  .shelf { bottom: 4px; }
+  .tool { gap: 0; font-size: 13px; }
+  .tool__pic { width: 52px; height: 52px; }
+  .tool__icon { width: 34px; height: 34px; }
+  .hint { bottom: 84px; }
 }

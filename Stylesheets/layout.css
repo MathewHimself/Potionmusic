@@ -1,257 +1,108 @@
-/* Раскладка и компоненты по макету «Созвездия — Макет v1» (1920×1080).
-   Анимации в animation.css, медиазапросы в adaptive.css. */
+/* Раскладка и компоненты. Переходы в animation.css, медиазапросы в adaptive.css. */
 
-/* ---------- Токены ---------- */
 :root {
   color-scheme: light;
   --bg: #FFFFFF;
   --text: #15191C;
-  --muted: #8C9497;
-  --line: #FFD9EA;          /* розоватая обводка плашек */
-  --tiffany: #0ABAB5;
-  --tiffany-deep: #078F8B;
-  --tiffany-soft: #E3F6F5;
-  --tiffany-ghost: #F1FAF9;
-  --grey-soft: #F2F4F4;
+  --muted: #6B7376;
+  --ring: #E6E9EA;
+  --fire: #FF8A1F;
+  --fire-ghost: rgba(255, 138, 31, .18);
 
-  /* Цвет каждого звука */
-  --bass: #7B5CFF;
-  --crystal: #16D9CC;
-  --wave: #FF3D9A;
-  --drop: #FF9A3D;
-  --arp: #FFC928;
-  --choir: #2FD67B;
-  --spark: #FF5C6E;
-  --shimmer: #3D8BFF;
+  --guitar: #FF8A1F;
+  --piano: #FFC81F;
+  --violin: #F5274E;
+  --drum: #C4161C;
+  --bells: #2FBF6B;
+  --flute: #3FB4F5;
+  --voice: #8E5BEF;
 
-  --font-display: "Unbounded", system-ui, sans-serif;
   --font-text: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --star: 84px;             /* базовый диаметр, JS пересчитывает под экран */
+  --font-display: "Unbounded", system-ui, sans-serif;
+  --edge: 24px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-
 html, body { height: 100%; }
 
 body {
   font-family: var(--font-text);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.4;
   color: var(--text);
-  background:
-    radial-gradient(60vw 50vh at 0% 0%, #FFF0F6 0%, transparent 70%),
-    radial-gradient(50vw 50vh at 100% 0%, #E9FBF8 0%, transparent 70%),
-    radial-gradient(55vw 55vh at 100% 100%, #F1EDFF 0%, transparent 70%),
-    var(--bg);
+  background: var(--bg);
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
 }
 
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-button:focus-visible { outline: 2px solid var(--tiffany); outline-offset: 3px; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+a { color: inherit; }
+[hidden] { display: none !important; }
 
-/* ---------- Небо ---------- */
-.sky { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
-.sky.is-panning { cursor: grabbing; }
-.sky__world { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
-.sky__lines { overflow: visible; }
-.sky__lines, .sky__labels, .sky__stars { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sky__labels, .sky__stars { pointer-events: none; }
-
-.edge { pointer-events: none; stroke-width: 3; stroke-linecap: round; fill: none; opacity: .85; }
-.edge-hit { stroke: transparent; stroke-width: 22; cursor: pointer; pointer-events: stroke; }
-.edge-hit:hover + .edge { stroke-dasharray: 6 6; opacity: .5; }
-.edge.is-lit { stroke-width: 5; opacity: 1; }
-.drag-line { pointer-events: none; stroke: var(--tiffany); stroke-width: 2.5; stroke-dasharray: 2 7; stroke-linecap: round; opacity: 0; }
-.drag-line.is-on { opacity: 1; }
-
-/* Декоративные искорки */
-.sparkle { position: absolute; width: 14px; height: 14px; pointer-events: none; opacity: .55;
-  background: #FFB3D4;
-  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); }
-.sparkle--1 { left: 16%; top: 12%; }
-.sparkle--2 { left: 45%; top: 16%; width: 9px; height: 9px; }
-.sparkle--3 { left: 65%; top: 11%; width: 10px; height: 10px; }
-.sparkle--4 { left: 86%; top: 13%; width: 18px; height: 18px; }
-.sparkle--5 { left: 13%; top: 52%; width: 10px; height: 10px; }
-.sparkle--6 { left: 50%; top: 44%; width: 8px; height: 8px; }
-.sparkle--7 { left: 68%; top: 72%; width: 11px; height: 11px; }
-.sparkle--8 { left: 81%; top: 80%; width: 15px; height: 15px; }
-.sparkle--9 { left: 92%; top: 89%; width: 10px; height: 10px; }
-.sparkle--10 { left: 94%; top: 39%; width: 10px; height: 10px; }
-
-/* ---------- Звезда: минималистичный круг + эффект своей роли ---------- */
-.star {
-  --c: var(--tiffany);
-  --d: var(--star);
-  position: absolute;
-  left: 0; top: 0;
-  width: var(--d); height: var(--d);
-  margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
-  border-radius: 50%;
-  pointer-events: auto;
-  touch-action: none;
-  cursor: crosshair;
-}
-.star--bass    { --c: var(--bass); }
-.star--crystal    { --c: var(--crystal); }
-.star--wave { --c: var(--wave); }
-.star--drop     { --c: var(--drop); }
-.star--arp     { --c: var(--arp); }
-.star--choir   { --c: var(--choir); }
-.star--spark   { --c: var(--spark); }
-.star--shimmer   { --c: var(--shimmer); }
-
-/* Форма = роль: сплошная фигура цвета роли и мягкое свечение.
-   Фигура рисуется в поле 1.4d, чтобы вместить широкие формы (эмбиент, пэд). */
-.star__shape {
-  position: absolute; left: -20%; top: -20%; width: 140%; height: 140%;
-  fill: var(--c); color: var(--c); overflow: visible; z-index: 2;
-  filter: drop-shadow(0 0 calc(var(--d) * .25) color-mix(in srgb, var(--c) 45%, transparent));
-  pointer-events: none;
-}
-.star:not(.is-linked) .star__shape { opacity: .8; }
-.star.is-merged .star__shape { opacity: 1; scale: 1.08; }
-
-/* Слой эффекта роли — поверх формы, как в прошлой версии */
-.star__fx { position: absolute; inset: 0; border-radius: 50%; z-index: 1; pointer-events: none; }
-.star__fx::before, .star__fx::after { content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: 0; }
-
-/* Бас: толстые медленные волны */
-.star--bass .star__fx::before, .star--bass .star__fx::after { border: 3px solid var(--c); }
-/* Кристалл: тонкое быстрое кольцо */
-.star--crystal .star__fx::before { border: 1.5px solid var(--c); }
-.star--crystal .star__fx::after { border: 1px solid var(--c); }
-/* Волна: дышащее размытое облако */
-.star--wave .star__fx::before { inset: -30%; background: var(--c); filter: blur(18px); }
-/* Капля: широкое ровное свечение */
-.star--drop .star__fx::before { inset: -55%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 45%, transparent) 0%, transparent 68%); }
-/* Арпеджио: орбита с точкой */
-.star--arp .star__fx { inset: -22%; border: 1px dashed color-mix(in srgb, var(--c) 60%, transparent); }
-.star--arp .star__fx::before { inset: auto; width: 8px; height: 8px; left: calc(50% - 4px); top: -4px; background: var(--c); opacity: 1; }
-/* Хор: несколько гармоник-колец */
-.star--choir .star__fx::before { inset: -14%; border: 1.5px solid color-mix(in srgb, var(--c) 55%, transparent); }
-.star--choir .star__fx::after { inset: -30%; border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); }
-/* Искра: короткое кольцо, звезда дрожит */
-.star--spark .star__fx::before { border: 2px solid var(--c); }
-/* Мерцание: зернистое пунктирное кольцо */
-.star--shimmer .star__fx { inset: -16%; border: 2px dotted color-mix(in srgb, var(--c) 70%, transparent); }
-.star--shimmer .star__fx::before { inset: -10%; border: 1px dotted color-mix(in srgb, var(--c) 45%, transparent); }
-
-
-.star__name {
-  position: absolute; left: 50%; top: calc(100% + var(--d) * .22); transform: translateX(-50%);
-  padding: 2px 9px; border-radius: 99px; background: rgba(255,255,255,.92);
-  font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--text); z-index: 3;
-}
-.star:not(.is-linked) .star__name { color: var(--muted); }
-
-.star.is-source { cursor: grabbing; }
-.star.is-source, .star.is-target { outline: 2px solid var(--tiffany); outline-offset: calc(var(--d) * .3); }
-
-/* ---------- Подпись созвездия ---------- */
-.label {
-  position: absolute; left: 0; top: 0; transform: translate(-50%, -100%);
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 5px 12px; border-radius: 99px;
-  background: #fff;
-  font-size: 12px; white-space: nowrap;
-}
-.label__name { font-weight: 700; font-size: 13px; color: var(--tiffany); }
-.label__eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
-.label__eq i { width: 2.5px; height: 100%; border-radius: 2px; background: var(--tiffany); transform-origin: bottom; transform: scaleY(.35); }
-.label:not(.is-playing) .label__eq i { background: #C9D0D2; }
-
-/* ---------- Подсказка и тост ---------- */
-.hint {
-  position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%);
-  color: var(--muted); font-size: 13px; text-align: center; pointer-events: none;
-}
-.hint.is-hidden { opacity: 0; }
-.toast {
-  position: absolute; left: 50%; top: 104px; transform: translate(-50%, -8px);
-  padding: 8px 16px; border-radius: 99px; background: var(--text); color: #fff;
-  font-size: 13px; pointer-events: none; opacity: 0;
-}
-.toast.is-on { opacity: 1; transform: translate(-50%, 0); }
-
-/* ---------- Легенда ---------- */
-.legend {
-  position: fixed; top: 40px; right: 40px;
-  display: flex; gap: 16px; padding: 10px 18px;
-  background: #fff; border-radius: 99px;
-  font-size: 12px; font-weight: 500;
-}
-.legend__item { display: inline-flex; align-items: center; gap: 6px; }
-.glyph { width: 12px; height: 12px; flex: none; overflow: visible; }
-.glyph--bass { fill: var(--bass); color: var(--bass); }
-.glyph--crystal { fill: var(--crystal); color: var(--crystal); }
-.glyph--wave { fill: var(--wave); color: var(--wave); }
-.glyph--drop { fill: var(--drop); color: var(--drop); }
-.glyph--arp { fill: var(--arp); color: var(--arp); }
-.glyph--choir { fill: var(--choir); color: var(--choir); }
-.glyph--spark { fill: var(--spark); color: var(--spark); }
-.glyph--shimmer { fill: var(--shimmer); color: var(--shimmer); }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cut { fill: var(--bg); }
 
-/* ---------- Добавить звезду (слева) ---------- */
-.side {
-  position: fixed; left: 44px; top: 50%; transform: translateY(-50%);
-  display: flex; flex-direction: column; align-items: center; gap: 10px;
-}
-.add {
-  width: 76px; height: 108px; border-radius: 30px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  background: transparent; color: var(--muted);
-}
-.add:hover { background: color-mix(in srgb, var(--tiffany) 18%, transparent); color: var(--tiffany-deep); }
-.add:active { background: var(--tiffany); color: #fff; }
-.add:disabled { background: transparent; color: #C9D0D2; cursor: default; }
-.add__icon { width: 32px; height: 32px; fill: currentColor; }
-.add__plus { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
-.add__name { font-size: 12px; font-weight: 600; }
-.add__count { font-size: 10px; opacity: .85; }
+/* ---------- Сцена ---------- */
+.stage { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.flame, .particles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
-/* ---------- Нижняя панель ---------- */
-.bar {
-  position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 12px;
-  padding: 10px 14px 10px 10px; max-width: calc(100vw - 32px);
-  background: #fff; border-radius: 99px;
+.hint {
+  position: absolute; left: 50%; bottom: 176px;
+  transform: translateX(-50%);
+  color: var(--muted); font-size: 17px; white-space: nowrap; pointer-events: none;
 }
-.bar__divider { width: 1px; height: 26px; background: #EDEFF0; flex: none; }
+.hint.is-gone { opacity: 0; }
 
-.play {
-  width: 46px; height: 46px; border-radius: 50%; flex: none;
-  display: grid; place-items: center; background: var(--tiffany); color: #fff;
-}
-.play:hover { background: var(--tiffany-deep); }
-.play__icon { width: 20px; height: 20px; fill: currentColor; grid-area: 1 / 1; }
-.play[aria-pressed="true"] .play__icon--play,
-.play[aria-pressed="false"] .play__icon--pause { opacity: 0; }
+/* ---------- Кнопки ---------- */
+.btn { min-width: 44px; min-height: 44px; padding: 0 18px; border-radius: 22px; color: var(--muted); font-weight: 500; touch-action: manipulation; -webkit-touch-callout: none; }
+.btn--icon { display: inline-grid; place-items: center; width: 44px; padding: 0; font-size: 18px; }
+.btn svg { width: 22px; height: 22px; fill: currentColor; }
+.btn:active, .btn.is-held { background: var(--fire); color: var(--text); }
+.btn:disabled { opacity: .35; pointer-events: none; }
 
-.tempo { display: flex; align-items: center; gap: 6px; }
-.tempo__label { font-size: 12px; color: var(--muted); margin-right: 2px; }
-.tempo__value { font-family: var(--font-display); font-weight: 600; font-size: 17px; min-width: 38px; text-align: center; }
-.round {
-  width: 28px; height: 28px; border-radius: 50%; flex: none;
-  background: var(--tiffany-ghost); color: var(--tiffany); font-weight: 600; font-size: 16px; line-height: 1;
-}
-.round:hover { background: var(--tiffany-soft); }
-.zoom__value { min-width: 46px; font-size: 13px; font-weight: 600; text-align: center; border-radius: 8px; }
-.zoom__value:hover { color: var(--tiffany-deep); }
+.icon-pause { display: none; }
+.is-playing .icon-pause { display: inline; }
+.is-playing .icon-play { display: none; }
 
-.pill { padding: 7px 14px; border-radius: 99px; font-size: 13px; font-weight: 500; white-space: nowrap; flex: none; }
-.pill--clear { background: var(--grey-soft); color: #5E6669; }
-.pill--clear:hover { background: #E8ECEC; }
+/* ---------- Пауза, темп, громкость ---------- */
+.player { position: absolute; top: var(--edge); right: var(--edge); display: flex; align-items: center; gap: 12px; }
+.stepper { display: flex; align-items: center; }
+.tempo { width: 48px; text-align: center; font-family: var(--font-display); font-weight: 600; font-size: 16px; }
+.volume { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 56px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.volume svg { flex: none; width: 20px; height: 20px; fill: currentColor; }
+.volume .line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
-/* ---------- Курсор-точка: на звезде перетекает в её центр и принимает её цвет ---------- */
-.cursor {
-  position: fixed; left: 0; top: 0; z-index: 100;
-  width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
-  background: var(--tiffany); pointer-events: none; opacity: 0;
-}
-.has-cursor .cursor { opacity: 1; }
-@media (pointer: fine) {
-  .has-cursor, .has-cursor * { cursor: none !important; }
-}
+.credits { position: absolute; top: 52px; right: 0; width: 290px; padding: 14px 16px; border-radius: 16px; background: var(--bg); color: var(--muted); font-size: 13px; user-select: text; -webkit-user-select: text; z-index: 3; }
+.credits p + p { margin-top: 6px; }
+
+/* ---------- Раздуть и залить ---------- */
+.bellows { position: absolute; left: var(--edge); top: 50%; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; transform: translateY(-50%); }
+.bellows .btn { font-size: 17px; touch-action: none; }
+
+/* ---------- Полка ---------- */
+.shelf { position: absolute; left: 50%; bottom: 28px; display: flex; justify-content: center; gap: 12px; transform: translateX(-50%); }
+.tool { --c: var(--fire); display: flex; flex-direction: column; align-items: center; gap: 6px; width: 104px; border-radius: 20px; color: var(--muted); font-size: 14px; cursor: grab; touch-action: none; -webkit-touch-callout: none; }
+.tool__pic { position: relative; display: grid; place-items: center; width: 84px; height: 84px; }
+.tool__icon { width: 48px; height: 48px; fill: var(--c); pointer-events: none; }
+.tool__ring { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linecap: round; transform: rotate(-90deg); opacity: 0; }
+
+.tool--guitar { --c: var(--guitar); }
+.tool--piano { --c: var(--piano); }
+.tool--violin { --c: var(--violin); }
+.tool--drum { --c: var(--drum); }
+.tool--bells { --c: var(--bells); }
+.tool--flute { --c: var(--flute); }
+.tool--voice { --c: var(--voice); }
+
+.tool.is-burning .tool__icon, .tool.is-embers .tool__icon, .tool.is-ash .tool__icon { opacity: .28; }
+.tool.is-burning .tool__ring { opacity: 1; }
+.tool.is-embers .tool__ring { opacity: 1; stroke: #A9B1B4; }
+.tool.is-dragged .tool__icon { opacity: 0; }
+
+/* Инструмент в полёте */
+.ghost { position: fixed; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; pointer-events: none; z-index: 5; }
+.ghost .tool__icon { width: 64px; height: 64px; }
+
+.debug { position: absolute; left: 12px; top: 12px; font: 12px/1.5 ui-monospace, monospace; color: var(--text); pointer-events: none; }
