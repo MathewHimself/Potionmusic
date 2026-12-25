@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <title>Зелье, синтезатор</title>
-  <meta name="claude:search" content="Веб-синтезатор «Зелье»: на лесной поляне в котле над костром варится мелодия. Сними крышку, и она зазвучит. Поленья раздувают огонь и ускоряют темп, вода из ведра его гасит, камни у костра задают рисунок барабанов. Девять трав меняют мелодию, три котла меняют ансамбль: лютня и флейта, фагот и скрипка, челеста и окарина. Меню на рваном пергаменте, чернильный контур. Potion cauldron music toy, step sequencer, generative synth.">
+  <meta name="claude:search" content="Веб-синтезатор «Зелье»: на лесной поляне в котле над костром варится мелодия. Сдвинь крышку, и она зазвучит. Поленья раздувают огонь и ускоряют темп, вода из ведра его гасит, камни у костра задают рисунок барабанов. Девять трав меняют мелодию, три котла меняют ансамбль: лютня и флейта, фагот и скрипка, челеста и окарина. Меню на рваном пергаменте, чернильный контур. Potion cauldron music toy, step sequencer, generative synth.">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F3E8BE">
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="Stylesheets/style.css?v=5">
+  <link rel="stylesheet" href="Stylesheets/style.css?v=6">
 </head>
 <body>
   <main class="glade">
@@ -16,8 +16,8 @@
     <!-- Поляна. Предметы здесь и есть ручки управления -->
     <section class="scene" id="scene" aria-label="Поляна с котлом">
       <i class="shade shade--logs"></i><i class="shade shade--bucket"></i><i class="shade shade--pot"></i>
-      <img class="rocks" src="images/rocks.webp" alt="">
 
+      <button class="heap" id="heap" type="button" aria-label="Куча камней: положить камень к костру" title="Возьми камень и положи к костру: это удар барабана"><img src="images/rocks.webp" alt=""></button>
       <button class="bucket" id="bucket" type="button" aria-label="Ведро: плеснуть воды, огонь тише" title="Плеснуть воды: огонь и темп на ступень ниже (B)">
         <img src="images/bucket.webp" alt=""><img class="bucket__up" src="images/bucket-up.webp" alt="">
       </button>
@@ -32,7 +32,7 @@
         <g id="charms"></g>
       </svg>
 
-      <div class="pot" id="pot"><img alt=""></div>
+      <div class="pot" id="pot"><img alt=""><img class="pot__boil" alt=""></div>
       <div class="fire" id="fire" role="img" aria-label="Костёр"></div>
       <div class="liquid" id="liquid" title="Помешать зелье по кругу: мелодия сдвигается (пробел)"></div>
 
@@ -42,7 +42,7 @@
       <svg class="drops" id="drops" viewBox="0 0 1440 900" aria-hidden="true"></svg>
     </section>
 
-    <p class="message is-shown" id="message" role="status">Сними крышку, и зелье зазвучит</p>
+    <p class="message is-shown" id="message" role="status">Сдвинь крышку с котла, и зелье зазвучит</p>
 
     <!-- Котлы -->
     <nav class="sheet pots" id="pots" aria-label="Котёл">
@@ -62,6 +62,6 @@
   </main>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-  <script src="Javascripts/scripts.js?v=5"></script>
+  <script src="Javascripts/scripts.js?v=6"></script>
 </body>
 </html>

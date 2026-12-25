@@ -38,7 +38,7 @@ svg { display: block; }
 .shade--bucket { left: 54.25em; top: 46.1em; width: 12.5em; height: 1.9em; }
 .shade--pot { left: 33.1em; top: 48em; width: 24.4em; height: 2.1em; }
 
-.scene .rocks { left: 36em; top: 20.69em; width: 52.25em; pointer-events: none; }
+.heap { left: 36em; top: 20.69em; width: 52.25em; height: 17.44em; clip-path: polygon(2% 95%, 12% 48%, 30% 8%, 45% 6%, 62% 20%, 85% 55%, 98% 95%); cursor: grab; touch-action: none; }
 .logs { left: 5.8em; top: 22.94em; width: 36em; height: 24em; }
 .bucket { left: 57em; top: 34em; width: 13em; height: 13.4em; }
 .scene .bucket img { position: absolute; left: -3.56em; top: -4.44em; width: 17.81em; max-width: none; pointer-events: none; }
@@ -47,6 +47,9 @@ svg { display: block; }
 .bucket.is-pouring .bucket__up { visibility: visible; }
 
 .pot { left: 32.69em; top: 22.56em; width: 27.5em; height: 27.5em; pointer-events: none; }
+/* Кипящая часть рисунка: пузыри из гифки лежат точно поверх неподвижного котла */
+.scene .pot__boil { position: absolute; left: 26.08%; top: 6.7%; width: 47.77%; }
+[data-pot="glass"] .scene .pot__boil { left: 23.76%; top: 10.45%; width: 51.52%; }
 /* Бок котла закрывает собой поленья и ведро: клик по нему до них не доходит */
 .pot::after { content: ""; position: absolute; left: 8%; top: 4%; width: 84%; height: 74%; border-radius: 45% 45% 50% 50%; pointer-events: auto; }
 .liquid { left: 38.4em; top: 24.4em; width: 16em; height: 3.4em; border-radius: 50%; cursor: grab; touch-action: none; }
@@ -73,13 +76,20 @@ svg { display: block; }
 .fire__flame { mask-image: linear-gradient(#000 53%, transparent 57%); transform-origin: 50% 57%; }
 
 /* Крышка: закрытая стоит на котле, снятая прислонена к нему слева */
-.lid { left: 36.79em; top: 19.69em; width: 19.25em; height: 10.02em; }
+.lid { left: 36.79em; top: 19.69em; width: 19.25em; height: 10.02em; cursor: grab; touch-action: none; }
+.lid.is-held { z-index: 5; cursor: grabbing; }
 .is-open .lid { transform: translate(-16.22em, 16.97em) rotate(-65.2deg) scale(.984); }
 
-/* Камни лежат полукругом перед костром, --i это номер шага */
+/* Лунки идут полукругом перед костром, --i это номер шага. В лунке лежит камень или пусто */
 .stones { --gap: 2.62em; --bend: 3.3em; left: 46.4em; top: 49em; }
-.stone { --k: calc((var(--i) - 5.5) / 5.5); position: absolute; left: calc((var(--i) - 5.5) * var(--gap)); top: calc(var(--bend) * (1 - var(--k) * var(--k))); width: 2.9em; height: 2.5em; margin: -1.6em 0 0 -1.45em; }
+.stone { --k: calc((var(--i) - 5.5) / 5.5); position: absolute; left: calc((var(--i) - 5.5) * var(--gap)); top: calc(var(--bend) * (1 - var(--k) * var(--k))); width: 2.9em; height: 2.5em; margin: -1.6em 0 0 -1.45em; touch-action: none; }
 .stone::before { content: ""; position: absolute; left: -4%; bottom: -6%; width: 108%; height: 36%; border-radius: 50%; background: rgb(74 44 20 / .5); filter: blur(.2em); }
+.stone:not(.stone--k, .stone--s)::before { left: 16%; width: 68%; height: 30%; background: rgb(74 44 20 / .34); }
+.stone:not(.stone--k, .stone--s) .stone__art { display: none; }
+.stone--k, .stone--s { cursor: grab; }
+.stone.is-now::before { background: rgb(74 44 20 / .7); }
+.stone.is-target::before { background: rgb(166 47 22 / .75); }
+.stone.is-held .stone__art { opacity: .25; }
 .stone__art { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; transform-origin: 50% 100%; }
 .stone__art::before, .stone__art::after { content: ""; position: absolute; inset: 0; }
 .stone__art::before { background: var(--art) center bottom / contain no-repeat; }
@@ -104,6 +114,7 @@ svg { display: block; }
 .message.is-shown { opacity: 1; }
 
 .ghost { position: fixed; left: 0; top: 0; z-index: 9; width: 6rem; height: 6rem; margin: -3rem 0 0 -3rem; pointer-events: none; }
+.ghost--stone { width: 3.6rem; height: 3.1rem; margin: -1.55rem 0 0 -1.8rem; object-fit: contain; }
 .ghost--log { width: 11rem; height: auto; margin: -4rem 0 0 -5.500rem; }
 
 /* ---------- Пергаменты ---------- */
@@ -112,7 +123,8 @@ svg { display: block; }
 .sheet::before, .card::before { content: ""; position: absolute; inset: -.25em; z-index: -1; background: var(--sheet) center / 100% 100% no-repeat; filter: drop-shadow(0 .25em .25em rgb(30 16 8 / .35)); }
 .title { font: 700 1.6875em/1.185 var(--title); text-align: center; }
 
-.pots { left: 2.88em; top: 3.75em; width: 8.25em; height: 13.25em; --sheet: url("../images/sheet-pot.svg"); }
+/* Клик в любом месте меню раскрывает или сворачивает его */
+.pots { cursor: pointer; left: 2.88em; top: 3.75em; width: 8.25em; height: 13.25em; --sheet: url("../images/sheet-pot.svg"); }
 .pots > .title { position: absolute; left: 0; right: 0; top: .444em; }
 .pots__list { position: absolute; left: 1.25em; top: 4.25em; display: flex; gap: .625em; }
 .pots__fold { position: absolute; left: 17.375em; top: .5em; width: 2.625em; height: 2.4em; padding: .5em; display: none; }

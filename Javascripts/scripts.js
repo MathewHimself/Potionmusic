@@ -685,16 +685,23 @@
         [...voices.melody, voices.bass, ...voices.drone].forEach((v) => v.start());
         voices.noise.forEach((n) => n.start());
         fx.chorus.start();
-      }).catch((e) => { ready = null; say('Браузер не включил звук, сними крышку ещё раз', true); throw e; });
+      }).catch((e) => { ready = null; say('Браузер не включил звук, сдвинь крышку ещё раз', true); throw e; });
     }
     return ready;
   };
+  /* Крышка долетает от точки from до своего места: на котле или рядом с ним */
+  const landLid = (from, hop) => {
+    const lid = $('lid');
+    lid.animate([{ transform: from }, ...(hop ? [{ transform: hop }] : []), { transform: getComputedStyle(lid).transform }], { duration: CALM.matches ? 1 : hop ? 520 : 260, easing: 'ease-in-out' });
+  };
   /* Крышка на котле = пауза */
   const cover = (on) => {
+    const lid = $('lid'), from = getComputedStyle(lid).transform;
     open = !on;
     document.body.classList.toggle('is-open', open);
-    $('lid').setAttribute('aria-label', open ? 'Крышка: накрыть котёл, пауза' : 'Крышка: снять, зелье зазвучит');
-    $('lid').title = open ? 'Накрыть котёл: пауза (Enter)' : 'Снять крышку: играть (Enter)';
+    if (!lid.held) landLid(from, 'translate(-7em, -6em) rotate(-20deg)');
+    $('lid').setAttribute('aria-label', open ? 'Крышка: накрыть котёл, пауза' : 'Крышка: сдвинуть с котла, зелье зазвучит');
+    $('lid').title = open ? 'Перетащи на котёл: пауза (Enter)' : 'Стащи с котла: играть (Enter)';
   };
   const setPlaying = async (on) => {
     if (on === open) return;
@@ -815,17 +822,31 @@
     say(echo ? 'Эха больше' : 'Без эха');
     refresh();
   };
-  /* Камень у костра: холодный молчит, красный бьёт в барабан, жёлтый стучит ложкой */
-  const heatStone = (beat) => {
+  /* Камень у костра это удар: красный бьёт в барабан, жёлтый стучит ложкой, пустая лунка молчит.
+     Камни берут из кучи на заднем плане и туда же возвращают */
+  const laySay = { k: 'Камень у костра: барабан', s: 'Камень раскалился добела: ложка' };
+  const setStones = (change) => {
     remember();
     const coals = [...Array(BAR).keys()].map(coalAt);
-    coals[beat] = { '.': 'k', k: 's', s: '.' }[coals[beat]];
+    change(coals);
     brew.coals = coals.join('');
-    flash(stones[beat], 'is-hit', 260);
-    say(STONES[coals[beat]]);
     refresh();
   };
-  const STONES = { '.': 'Камень остыл, здесь тишина', k: 'Камень раскалился, здесь барабан', s: 'Камень добела, здесь ложка' };
+  const layStone = (i, kind = 'k') => { setStones((coals) => { coals[i] = kind; }); say(laySay[kind]); };
+  const moveStone = (from, to) => { setStones((coals) => { [coals[from], coals[to]] = [coals[to], coals[from]]; }); say('Камень переложен'); };
+  const takeStone = (i, from) => {
+    setStones((coals) => { coals[i] = '.'; });
+    say('Камень вернулся в кучу, здесь тишина');
+    flyStone(from || middle(stones[i]), middle($('heap')), i);
+  };
+  const FREE = [0, 6, 3, 9, 2, 8, 5, 11, 4, 10, 1, 7];               // куда ложится камень из кучи: сначала на сильные доли
+  const addStone = (i = FREE.find((n) => coalAt(n) === '.' && !flying.has(n))) => {
+    if (i === undefined) { flash($('heap'), 'is-full', 400); say('У костра уже 12 камней, больше не поместится'); return; }
+    if (flying.has(i)) return;
+    flying.add(i);
+    flyStone(middle($('heap')), middle(stones[i]), i).then(() => { flying.delete(i); layStone(i); });
+  };
+  const flying = new Set();
   const mute = (id) => {
     const c = channels[id];
     c.muted = !c.muted;
@@ -883,11 +904,13 @@
   const stones = Array.from({ length: BAR }, (_, i) => {
     const el = make('button', 'stone', $('stones'));
     el.style.setProperty('--i', i);
+    el.dataset.step = i;
     make('i', 'stone__art', el);
-    el.addEventListener('click', () => heatStone(i));
     return el;
   });
 
+  const middle = (el) => { const { left, top, width, height } = el.getBoundingClientRect(); return { x: left + width / 2, y: top + height / 2 }; };
+  const STONE_ART = (i) => `stone-${[3, 2, 1][i % 3]}`;
   /* Точка макета 1440×900 в координатах окна */
   const onScreen = (x, y) => {
     const { left, top, width, height } = $('scene').getBoundingClientRect();
@@ -912,12 +935,13 @@
   };
   const fly = (herb, from) => {
     const button = document.querySelector(`[data-id="${herb.id}"]`);
-    const a = from || (({ left, top, width, height }) => ({ x: left + width / 2, y: top + height / 2 }))(button.getBoundingClientRect());
+    const a = from || middle(button);
     button.classList.add('is-held');
     return arc(ghostOf(`herb-${herb.id}`), a, onScreen(rand(690, 790), 420), 90, [0, -100, -200], [.8, 1, .4], 480)
       .then(() => button.classList.remove('is-held'));
   };
   const flyLog = () => arc(ghostOf('log', 'ghost ghost--log'), onScreen(500, 470), onScreen(743, 735), 60, [0, 110, 200], [.8, 1, .75], 520);
+  const flyStone = (a, b, i) => arc(ghostOf(STONE_ART(i), 'ghost ghost--stone'), a, b, 70, [0, 160, 360], [1, 1.1, 1], 420);
   /* Ведро поднимается к огню, наклоняется и возвращается на место */
   const pour = (splash) => {
     const bucket = $('bucket');
@@ -1082,7 +1106,7 @@
       d.el.setAttribute('cx', d.x); d.el.setAttribute('cy', d.y);
       if (d.left < 0) { d.el.remove(); drops.splice(i, 1); }
     }
-    if (!CALM.matches) $('pot').firstElementChild.style.transform = playing && brew.fire === HOT ? `translate(${rand(-.06, .06)}em, ${rand(-.06, .06)}em)` : '';
+    if (!CALM.matches) $('pot').style.transform = playing && brew.fire === HOT ? `translate(${rand(-.06, .06)}em, ${rand(-.06, .06)}em)` : '';
     drawCharms(now / 1000, dt);
     drawDissolving();
     requestAnimationFrame(frame);
@@ -1093,6 +1117,7 @@
     applyTimbre();
     document.documentElement.dataset.pot = brew.pot;
     show($('pot').firstElementChild, `pot-${brew.pot}`);
+    show($('pot').lastElementChild, `boil-${brew.pot}`);
     show($('lid').firstElementChild, `lid-${brew.pot}`);
     flames.forEach((parts, i) => parts.forEach((el) => el.classList.toggle('is-lit', i === brew.fire)));
     $('fire').setAttribute('aria-label', `Костёр: ${FIRES[brew.fire].name}`);
@@ -1105,7 +1130,7 @@
       const coal = coalAt(i);
       el.classList.toggle('stone--k', coal === 'k');
       el.classList.toggle('stone--s', coal === 's');
-      el.setAttribute('aria-label', `Шаг ${i + 1}: ${{ '.': 'тишина', k: 'барабан', s: 'ложка' }[coal]}`);
+      el.setAttribute('aria-label', `Шаг ${i + 1}: ${{ '.': 'пустая лунка', k: 'барабан', s: 'ложка' }[coal]}`);
     });
   };
 
@@ -1113,13 +1138,127 @@
      Управление
      ========================================================================== */
 
-  $('lid').addEventListener('click', () => setPlaying(!open).catch(() => {}));
+  /* Что угодно можно взять и перетащить: за указателем летит рисунок, drop решает, куда он упал */
+  const draggable = (el, { art, className = 'ghost', can = () => true, lift = () => {}, over = () => {}, drop }) => {
+    let drag = null;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button || !can()) return;
+      el.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX, y: e.clientY, ghost: null };
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) {
+        drag.ghost = ghostOf(art(), className);
+        el.classList.add('is-held');
+        lift();
+      }
+      if (!drag.ghost) return;
+      drag.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) rotate(-12deg)`;
+      over({ x: e.clientX, y: e.clientY });
+    });
+    const release = (e) => {
+      if (!drag) return;
+      const { ghost } = drag;
+      drag = null;
+      if (!ghost) return;
+      ghost.remove();
+      el.classList.remove('is-held');
+      el.dragged = true;
+      setTimeout(() => { el.dragged = false; }, 0);
+      drop({ x: e.clientX, y: e.clientY }, e.type === 'pointerup');
+    };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+  };
+
+  /* Крышку тянут рукой. Чуть сдвинулась с котла, и зелье звучит, вернулась на котёл, и пауза */
+  const lid = $('lid');
+  const REST = { x: -16.22, y: 16.97, turn: -65.2 }, OFF = 4.5;       // где лежит снятая крышка и насколько её надо сдвинуть, в em сцены
+  let pull = null;
+  lid.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    lid.setPointerCapture(e.pointerId);
+    pull = { x: e.clientX, y: e.clientY, base: open ? REST : { x: 0, y: 0 }, at: null };
+  });
+  lid.addEventListener('pointermove', (e) => {
+    if (!pull) return;
+    const em = parseFloat(getComputedStyle(lid).fontSize), dx = (e.clientX - pull.x) / em, dy = (e.clientY - pull.y) / em;
+    if (!pull.at && Math.hypot(dx, dy) < .4) return;
+    lid.held = true;
+    lid.classList.add('is-held');
+    pull.at = { x: pull.base.x + dx, y: pull.base.y + dy };
+    pull.far = Math.hypot(pull.at.x, pull.at.y);
+    lid.style.transform = `translate(${pull.at.x}em, ${pull.at.y}em) rotate(${REST.turn * clamp((pull.far - OFF) / 19, 0, 1)}deg)`;
+    /* Пальцу браузер разрешает включить звук, только когда он отпущен */
+    if (pull.far > OFF && !open && (e.pointerType === 'mouse' || ready)) ignite();
+  });
+  const letLid = () => {
+    if (!pull) return;
+    const { at, far } = pull;
+    pull = null;
+    if (!at) return;
+    const from = getComputedStyle(lid).transform;
+    setPlaying(far > OFF).catch(() => {});
+    lid.held = false;
+    lid.classList.remove('is-held');
+    lid.style.transform = '';
+    landLid(from);
+    lid.dragged = true;
+    setTimeout(() => { lid.dragged = false; }, 0);
+  };
+  lid.addEventListener('pointerup', letLid);
+  lid.addEventListener('pointercancel', letLid);
+  lid.addEventListener('click', (e) => {
+    if (lid.dragged) return;
+    if (e.detail === 0) { setPlaying(!open).catch(() => {}); return; }   // detail 0 = нажали с клавиатуры
+    flash(lid, 'is-nudged', 450);
+    if (!open) say('Потяни крышку в сторону', true);
+  });
+
+  /* Камни: взять из кучи, положить в лунку у костра, переложить или унести прочь */
+  const placeNear = ({ x, y }, fits = () => true) => {
+    const reach = stones[0].offsetWidth * 1.7;
+    const far = stones.map((el) => { const m = middle(el); return fits(+el.dataset.step) ? Math.hypot(m.x - x, m.y - y) : Infinity; });
+    const i = far.indexOf(Math.min(...far));
+    return far[i] < reach ? i : -1;
+  };
+  const isFree = (i) => coalAt(i) === '.' && !flying.has(i);
+  const aim = (point, fits) => { const i = point ? placeNear(point, fits) : -1; stones.forEach((el, k) => el.classList.toggle('is-target', k === i)); };
+  const heap = $('heap');
+  draggable(heap, {
+    art: () => STONE_ART(1), className: 'ghost ghost--stone', over: (point) => aim(point, isFree),
+    drop: (point, done) => {
+      aim(null);
+      const i = placeNear(point, isFree);
+      if (done && i >= 0) layStone(i); else flyStone(point, middle(heap), 1);
+    },
+  });
+  heap.addEventListener('click', () => { if (!heap.dragged) addStone(); });
+  stones.forEach((el, i) => {
+    draggable(el, {
+      art: () => STONE_ART(i), className: 'ghost ghost--stone', can: () => coalAt(i) !== '.', over: aim,
+      drop: (point, done) => {
+        aim(null);
+        const to = placeNear(point);
+        if (!done || to === i) return;
+        if (to >= 0) moveStone(i, to); else takeStone(i, point);
+      },
+    });
+    el.addEventListener('click', () => {
+      if (el.dragged) return;
+      const kind = coalAt(i);
+      if (kind === '.') addStone(i); else if (kind === 'k') layStone(i, 's'); else takeStone(i);
+    });
+    el.addEventListener('keydown', (e) => { if (e.code === 'Delete' && coalAt(i) !== '.') takeStone(i); });
+  });
+
   $('logs').addEventListener('click', feed);
   $('bucket').addEventListener('click', douse);
 
-  /* Меню котлов: свёрнуто до выбранного, раскрывается кликом */
+  /* Меню котлов: клик в любом месте раскрывает и сворачивает его, клик по другому котлу меняет котёл */
   const unfold = (on) => { hideCard(); $('pots').classList.toggle('is-wide', on); };
-  $('fold').addEventListener('click', () => unfold(false));
+  $('pots').addEventListener('click', () => unfold(!$('pots').classList.contains('is-wide')));
   for (const [id, { name, card }] of Object.entries(POTS)) {
     const li = make('li', '', $('pot-list'));
     li.dataset.pot = id;
@@ -1130,9 +1269,10 @@
     svg('path', { d: 'M14 1.500c3-.5 4 1.500 6.500 2.500s4.500 2 5 5-.5 4 0 6.500-1 5-3.500 6.500-3.500 4-6.500 4.500-4.500-1-7.500-1.500-4.500-2.500-5.500-5.500-1-4-.5-7 1-5 3.500-7 5-3.500 8.500-4Z' }, seal);
     svg('path', { d: 'm8.500 14 4 4 7-8' }, seal);
     withCard(cell, $('pots'), { name, card, id, pic: `pot-${id}`, className: `card--pot card--${id}`, height: 420, draw: POT_ART });
-    cell.addEventListener('click', () => {
-      if (cell.peeked) return;
-      if ($('pots').classList.contains('is-wide')) setPot(id); else unfold(true);
+    cell.addEventListener('click', (e) => {
+      if (!cell.peeked && brew.pot === id) return;                    // клик по выбранному котлу раскрывает и сворачивает меню
+      e.stopPropagation();
+      if (!cell.peeked) setPot(id);
     });
   }
 
@@ -1143,36 +1283,14 @@
     cell.dataset.id = herb.id;
     cell.setAttribute('aria-label', `${herb.name}. ${herb.card.props.join('. ')}`);
     withCard(cell, $('herbs'), { name: herb.name, card: herb.card, pic: `herb-${herb.id}`, className: `card--herb card--${Math.floor(k / 3)}`, height: 440, draw: HERB_ART });
-    let drag = null;
-    cell.addEventListener('pointerdown', (e) => {
-      if (e.button) return;
-      cell.setPointerCapture(e.pointerId);
-      drag = { x: e.clientX, y: e.clientY, ghost: null };
+    draggable(cell, {
+      art: () => `herb-${herb.id}`, lift: hideCard,
+      drop: (point, done) => {
+        const menu = $('herbs').getBoundingClientRect();
+        const outside = point.x < menu.left || point.x > menu.right || point.y < menu.top || point.y > menu.bottom;
+        if (done && outside) toss(herb, point);
+      },
     });
-    cell.addEventListener('pointermove', (e) => {
-      if (!drag) return;
-      if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) {
-        hideCard();
-        drag.ghost = ghostOf(`herb-${herb.id}`);
-        cell.classList.add('is-held');
-      }
-      if (drag.ghost) drag.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) rotate(-12deg)`;
-    });
-    const drop = (e) => {
-      if (!drag) return;
-      const { ghost } = drag;
-      drag = null;
-      if (!ghost) return;
-      ghost.remove();
-      cell.classList.remove('is-held');
-      cell.dragged = true;
-      setTimeout(() => { cell.dragged = false; }, 0);
-      const menu = $('herbs').getBoundingClientRect();
-      const outside = e.clientX < menu.left || e.clientX > menu.right || e.clientY < menu.top || e.clientY > menu.bottom;
-      if (e.type === 'pointerup' && outside) toss(herb, { x: e.clientX, y: e.clientY });
-    };
-    cell.addEventListener('pointerup', drop);
-    cell.addEventListener('pointercancel', drop);
     cell.addEventListener('click', () => { if (!cell.dragged && !cell.peeked) { hideCard(); toss(herb); } });
   });
 
