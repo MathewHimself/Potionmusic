@@ -136,7 +136,7 @@ svg { display: block; }
 .coal .coal__hit { fill: transparent; stroke: none; }
 .drop { fill: var(--accent); }
 
-/* ---------- Травы и зелья ---------- */
+/* ---------- Травы ---------- */
 
 .herbs { width: 19.5rem; padding: 1.125rem 1rem; }
 .herbs__grid { display: grid; grid-template-columns: repeat(3, 5.25rem); gap: .25rem .6875rem; margin-top: .625rem; }
@@ -147,16 +147,7 @@ svg { display: block; }
 kbd { position: absolute; left: .125rem; top: .125rem; font: 700 .8125rem/1rem var(--text); color: var(--ink-pale); }
 .handful { position: relative; display: flex; align-items: center; gap: .625rem; margin-top: .625rem; }
 .handful img { width: 4.5rem; height: 4.5rem; object-fit: contain; }
-.bottles { display: grid; grid-template-columns: repeat(3, 5.25rem); gap: .375rem .6875rem; margin-top: .625rem; }
-.bottles li { position: relative; }
-.bottle, .bottle img { width: 5.25rem; height: 5.25rem; }
-.bottle img { object-fit: contain; }
-.is-empty .bottle img { opacity: .45; }
-.uncork { position: absolute; right: 0; top: 0; width: 1.5rem; height: 1.5rem; font-size: 1.125rem; line-height: 1; color: var(--ink-pale); }
-.tint-4:not(.is-empty) img { filter: hue-rotate(285deg); }
-.tint-5:not(.is-empty) img { filter: hue-rotate(35deg) saturate(1.2); }
-.tint-6:not(.is-empty) img { filter: hue-rotate(170deg) saturate(.8); }
-.actions { display: flex; justify-content: space-between; margin-top: .625rem; }
+.actions { display: flex; justify-content: space-between; margin-top: 1rem; padding-top: 1rem; border-top: .078rem solid var(--rule); }
 .link { text-decoration: underline; text-underline-offset: .2em; line-height: 1.5rem; }
 
 .ghost { position: fixed; left: 0; top: 0; width: 9rem; height: 9rem; margin: -4.5rem 0 0 -4.5rem; object-fit: contain; pointer-events: none; z-index: 5; }

@@ -1,12 +1,12 @@
-.herb img, .handful img, .bottle img, .choice img, .strip__item img, .prop img { transition: transform .18s ease-out; }
+.herb img, .handful img, .choice img, .strip__item img, .prop img { transition: transform .18s ease-out; }
 .toggle, .option { transition: background-color .15s, color .15s; }
 .choice::before { transition: opacity .3s; }
 .herb { transition: opacity .15s; }
 
 @media (hover: hover) {
-  .herb:hover img, .handful:hover img, .bottle:hover img, .choice:hover img, .strip__item:hover img, .prop--spoon:hover img { transform: translateY(-.2rem) rotate(-3deg); }
+  .herb:hover img, .handful:hover img, .choice:hover img, .strip__item:hover img, .prop--spoon:hover img { transform: translateY(-.2rem) rotate(-3deg); }
 }
-.herb:active img, .bottle:active img, .choice:active img, .strip__item:active img { transform: scale(.94); }
+.herb:active img, .choice:active img, .strip__item:active img { transform: scale(.94); }
 
 .prop--bellows img { transform-origin: 20% 30%; }
 .prop--bellows.is-pumped img { transform: scale(1.06, .8) rotate(7deg); }

@@ -24,5 +24,5 @@
   .herbs { order: 0; }
   .editor { order: 1; }
   .editor, .herbs { width: min(21.5rem, 100vw - 1rem); }
-  .herbs__grid, .bottles { justify-content: space-between; }
+  .herbs__grid { justify-content: space-between; }
 }

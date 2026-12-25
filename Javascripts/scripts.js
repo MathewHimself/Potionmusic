@@ -112,14 +112,8 @@
     { id: 'firefly',    key: 'C', name: 'Светлячок',  hue: 45, groove: 'random',  fx: { bright: .8, wobble: .3 }, say: 'часть нот вспыхнула наугад',       turn: scatter },
   ];
 
-  /* Готовые сборы. Мелодия: высота пузыря a–o, точка = пауза, цифра после ноты = дробление */
-  const BLENDS = [
-    { name: 'Боевое',  tune: 'h.hi.hk.jih.h.hi.hf.gh..', mode: 'dark',    groove: 'heavy',   pot: 'iron',   fire: 'flame', waves: ['sawtooth', 'square'],   echo: 1, rate: 12, tempo: 88 },
-    { name: 'Лесное',  tune: 'l.jh.jl.ml..n.ml.jk2.ih..', mode: 'neutral', groove: 'rolling', pot: 'copper', fire: 'flame', waves: ['triangle', 'sawtooth'], echo: 1, rate: 12, tempo: 104 },
-    { name: 'Сонное',  tune: 'l.o.n.k...l.m.l.k2.h.....', mode: 'bright',  groove: 'steady',  pot: 'glass',  fire: 'ember', waves: ['sine', 'sine'],         echo: 2, rate: 12, tempo: 66 },
-  ];
+  /* Мелодия, с которой всё начинается: высота пузыря a–o, точка = пауза, цифра после ноты = дробление */
   const START = { tune: 'h.llmlkjij..i.kmlkjigh..', mode: 'neutral', groove: 'steady', pot: 'copper', fire: 'flame', waves: ['triangle', 'sawtooth'], echo: 1, rate: 12, tempo: 92 };
-  const SHELF_KEY = 'zelye-shelf-v3';
 
   /* ==========================================================================
      Помощники
@@ -153,7 +147,7 @@
      coals: свой рисунок ударных из 12 шагов (k барабан, s ложка, . тишина), null = рисунок из groove.
      ========================================================================== */
 
-  const brewFrom = ({ tune, waves, name, ...rest }) => ({ ...rest, coals: null, waves: [...waves], steps: parseTune(tune) });
+  const brewFrom = ({ tune, waves, ...rest }) => ({ ...rest, coals: null, waves: [...waves], steps: parseTune(tune) });
   const copy = (value) => JSON.parse(JSON.stringify(value));
 
   let brew = brewFrom(START);
@@ -823,7 +817,7 @@
     brew.groove = pick(['steady', 'sparse', 'rolling']);
     brew.coals = null;
     dissolving.length = 0;
-    say('Новая основа: у каждого зелья своя мелодия');
+    say('Новая основа: в котле другая мелодия');
     refresh();
   };
   const undo = () => {
@@ -832,35 +826,6 @@
     leaveTrace();
     brew = last;
     say('Шаг назад');
-    refresh();
-  };
-
-  /* ---------- Полка с готовыми зельями ---------- */
-
-  const shelf = [...BLENDS.map((b) => ({ name: b.name, fixed: true, brew: brewFrom(b) })), null, null, null];
-  try { (JSON.parse(localStorage.getItem(SHELF_KEY)) || []).forEach((b, i) => { if (b && Array.isArray(b.brew?.steps)) shelf[3 + i] = b; }); } catch (e) { /* хранилище закрыто */ }
-  const saveShelf = () => { try { localStorage.setItem(SHELF_KEY, JSON.stringify(shelf.slice(3))); } catch (e) { /* хранилище закрыто */ } };
-
-  const useBottle = (i) => {
-    const bottle = shelf[i];
-    if (!bottle) {
-      shelf[i] = { name: `Зелье ${i - 2}`, brew: copy(brew) };
-      saveShelf();
-      say(`${shelf[i].name} закупорено, клавиша ${i + 1} вернёт его в котёл`);
-      return refresh();
-    }
-    remember();
-    brew = copy(bottle.brew);
-    dissolving.length = 0;
-    say(`${bottle.name} в котле`);
-    ignite();
-    splash();
-    refresh();
-  };
-  const uncork = (i) => {
-    say(`${shelf[i].name} вылито, бутылка пустая`);
-    shelf[i] = null;
-    saveShelf();
     refresh();
   };
 
@@ -1080,14 +1045,6 @@
         for (const b of c.toggles.children) b.setAttribute('aria-pressed', b.dataset.value === brew.waves[c.wave]);
       } else for (const b of c.toggles.children) b.setAttribute('aria-pressed', c.parts[b.dataset.value]);
     }
-    [...$('bottles').children].forEach((li, i) => {
-      const b = shelf[i];
-      li.classList.toggle('is-empty', !b);
-      show(li.querySelector('img'), b ? ['bottle-red', 'bottle-green', 'bottle-blue'][i] || 'bottle-red' : 'bottle-empty');
-      li.firstElementChild.setAttribute('aria-label', b ? `${b.name}: вернуть в котёл` : 'Пустая бутылка: налить зелье');
-      li.firstElementChild.title = b ? b.name : 'Налить зелье из котла';
-      li.querySelector('.uncork').hidden = !b || !!b.fixed;
-    });
   };
 
   /* ==========================================================================
@@ -1218,17 +1175,6 @@
     button.addEventListener('click', () => { if (!button.dragged) toss(herb); });
   }
 
-  shelf.forEach((_, i) => {
-    const li = make('li', `tint-${i + 1}`, $('bottles'));
-    const button = make('button', 'bottle', li);
-    make('img', '', button).alt = '';
-    make('kbd', '', button, i + 1);
-    button.addEventListener('click', () => useBottle(i));
-    const close = make('button', 'uncork', li, '×');
-    close.setAttribute('aria-label', 'Вылить из бутылки');
-    close.addEventListener('click', () => uncork(i));
-  });
-
   const scenePoint = (e) => {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(notesArea.getScreenCTM().inverse());
     return [p.x, p.y];
@@ -1344,7 +1290,6 @@
     Minus: () => setTempo(-TEMPO.step), Equal: () => setTempo(TEMPO.step),
   };
   HERBS.forEach((h) => { KEYS[`Key${h.key}`] = () => toss(h); });
-  shelf.forEach((_, i) => { KEYS[`Digit${i + 1}`] = () => useBottle(i); });
 
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) {

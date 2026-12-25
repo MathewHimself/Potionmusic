@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <title>Зелье, синтезатор</title>
-  <meta name="claude:search" content="Веб-синтезатор «Зелье»: в котле над огнём варится мелодия, её ноты поднимаются пузырями. Мелодию играют лютня, флейта, скрипка, челеста и другие инструменты, у каждого котла свой ансамбль. Девять трав справа меняют мелодию, в редакторе слева выбирают котёл, огонь, волны синтов, темп и эхо, готовые зелья хранятся в бутылках. Акварель и чернильный контур на кремовой бумаге. Potion cauldron music toy, step sequencer, generative synth.">
+  <meta name="claude:search" content="Веб-синтезатор «Зелье»: в котле над огнём варится мелодия, её ноты поднимаются пузырями. Мелодию играют лютня, флейта, скрипка, челеста и другие инструменты, у каждого котла свой ансамбль. Девять трав справа меняют мелодию, в редакторе слева выбирают котёл, огонь, волны синтов, темп и эхо. Акварель и чернильный контур на кремовой бумаге. Potion cauldron music toy, step sequencer, generative synth.">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F3F0E3">
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="Stylesheets/style.css?v=3">
+  <link rel="stylesheet" href="Stylesheets/style.css?v=4">
 </head>
 <body>
   <main class="workshop" id="workshop">
@@ -79,13 +79,11 @@
       </div>
     </section>
 
-    <!-- Травы и готовые зелья -->
-    <section class="sheet herbs" aria-label="Травы и готовые зелья">
+    <!-- Травы -->
+    <section class="sheet herbs" aria-label="Травы">
       <h2 class="heading">Травы</h2>
       <ul class="herbs__grid" id="herbs"></ul>
       <button class="handful" id="handful" type="button"><kbd>R</kbd><img src="images/herb-handful.webp" alt=""><span>Горсть наугад</span></button>
-      <h2 class="heading heading--ruled">Готовые зелья</h2>
-      <ul class="bottles" id="bottles"></ul>
       <footer class="actions">
         <button class="link" id="undo" type="button" title="Backspace">Отменить</button>
         <button class="link" id="pour" type="button" title="Новая мелодия (N)">Вылить</button>
@@ -94,6 +92,6 @@
   </main>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-  <script src="Javascripts/scripts.js?v=3"></script>
+  <script src="Javascripts/scripts.js?v=4"></script>
 </body>
 </html>
