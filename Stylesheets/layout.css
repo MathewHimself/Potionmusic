@@ -49,7 +49,7 @@ svg { display: block; }
 .pot { left: 32.69em; top: 22.56em; width: 27.5em; height: 27.5em; pointer-events: none; }
 /* Кипящая часть рисунка: пузыри из гифки лежат точно поверх неподвижного котла */
 .scene .pot__boil { position: absolute; left: 26.08%; top: 6.7%; width: 47.77%; }
-[data-pot="glass"] .scene .pot__boil { left: 23.76%; top: 10.45%; width: 51.52%; }
+[data-pot="glass"] .scene .pot__boil { left: 17.54%; top: 7.58%; width: 64.43%; }
 /* Бок котла закрывает собой поленья и ведро: клик по нему до них не доходит */
 .pot::after { content: ""; position: absolute; left: 8%; top: 4%; width: 84%; height: 74%; border-radius: 45% 45% 50% 50%; pointer-events: auto; }
 .liquid { left: 38.4em; top: 24.4em; width: 16em; height: 3.4em; border-radius: 50%; cursor: grab; touch-action: none; }
