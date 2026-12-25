@@ -881,7 +881,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 7;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 8;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1385,6 +1385,10 @@
     Escape: () => unfold(false),
   };
   HERBS.forEach((h) => { KEYS[`Key${h.key}`] = () => toss(h); });
+
+  const pointing = (on) => document.documentElement.classList.toggle('is-pointing', on);
+  addEventListener('pointerdown', () => pointing(true), true);
+  addEventListener('keydown', (e) => { if (e.code === 'Tab') pointing(false); }, true);
 
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) {
