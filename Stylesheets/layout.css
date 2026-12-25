@@ -1,108 +1,162 @@
-/* Раскладка и компоненты. Переходы в animation.css, медиазапросы в adaptive.css. */
-
+/* Макет нарисован на 1440×900. 1rem = 16 пикселей макета и растёт вместе с окном,
+   поэтому все размеры в rem, а внутри сцены в em. */
 :root {
   color-scheme: light;
-  --bg: #FFFFFF;
-  --text: #15191C;
-  --muted: #6B7376;
-  --ring: #E6E9EA;
-  --fire: #FF8A1F;
-  --fire-ghost: rgba(255, 138, 31, .18);
-
-  --guitar: #FF8A1F;
-  --piano: #FFC81F;
-  --violin: #F5274E;
-  --drum: #C4161C;
-  --bells: #2FBF6B;
-  --flute: #3FB4F5;
-  --voice: #8E5BEF;
-
-  --font-text: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Unbounded", system-ui, sans-serif;
-  --edge: 24px;
+  --paper: #f3f0e3;
+  --sheet: #fbf9f0;
+  --ink: #2b1f18;
+  --ink-pale: #6e6055;
+  --rule: #cfc6b2;
+  --accent: #d8391f;
+  --title: "Old Standard TT", Georgia, serif;
+  --text: "Alegreya Sans", "Trebuchet MS", sans-serif;
+  font-size: clamp(11.5px, min(1.1111vw, 1.7777dvh), 28px);
 }
+:root[data-fire="ember"] { --accent: #a8452b; }
+:root[data-fire="witch"] { --accent: #4343c8; }
 
 *, *::before, *::after { box-sizing: border-box; }
-html, body { height: 100%; }
-
-body {
-  font-family: var(--font-text);
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--text);
-  background: var(--bg);
-  overflow: hidden;
-  -webkit-tap-highlight-color: transparent;
-}
-
+body { background: var(--paper); color: var(--ink); font: 500 .9375rem/1.2 var(--text); overflow: hidden; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-button:focus-visible, a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-a { color: inherit; }
+img { display: block; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+svg { display: block; }
 [hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: .375rem; }
 
-.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.cut { fill: var(--bg); }
+.workshop { position: relative; display: flex; align-items: center; height: 100dvh; padding: 0 1.5rem; gap: 1.25rem; }
 
-/* ---------- Сцена ---------- */
-.stage { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; }
-.flame, .particles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* ---------- Листы ---------- */
 
-.hint {
-  position: absolute; left: 50%; bottom: 176px;
-  transform: translateX(-50%);
-  color: var(--muted); font-size: 17px; white-space: nowrap; pointer-events: none;
-}
-.hint.is-gone { opacity: 0; }
+.sheet { position: relative; z-index: 2; flex: none; background: var(--sheet); border: .09375rem solid var(--ink); border-radius: .375rem; }
+.heading { font: 700 1.375rem/1.75rem var(--title); }
+.heading--ruled { border-top: 1px solid var(--rule); padding-top: .75rem; margin-top: .75rem; }
 
-/* ---------- Кнопки ---------- */
-.btn { min-width: 44px; min-height: 44px; padding: 0 18px; border-radius: 22px; color: var(--muted); font-weight: 500; touch-action: manipulation; -webkit-touch-callout: none; }
-.btn--icon { display: inline-grid; place-items: center; width: 44px; padding: 0; font-size: 18px; }
-.btn svg { width: 22px; height: 22px; fill: currentColor; }
-.btn:active, .btn.is-held { background: var(--fire); color: var(--text); }
-.btn:disabled { opacity: .35; pointer-events: none; }
+.strip { display: none; flex-direction: column; align-items: center; gap: .875rem; width: 5rem; padding: 1.125rem .625rem; }
+.is-folded .strip { display: flex; }
+.is-folded .editor { display: none; }
+.strip__item, .strip__item img { width: 3.75rem; height: 3.75rem; }
+.strip__item img { object-fit: contain; }
+.strip__arrow, .editor__fold { width: 2.25rem; height: 2.25rem; padding: .375rem; }
+.strip__arrow path, .editor__fold path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-.icon-pause { display: none; }
-.is-playing .icon-pause { display: inline; }
-.is-playing .icon-play { display: none; }
+/* ---------- Редактор мелодии ---------- */
 
-/* ---------- Пауза, темп, громкость ---------- */
-.player { position: absolute; top: var(--edge); right: var(--edge); display: flex; align-items: center; gap: 12px; }
-.stepper { display: flex; align-items: center; }
-.tempo { width: 48px; text-align: center; font-family: var(--font-display); font-weight: 600; font-size: 16px; }
-.volume { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 56px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.volume svg { flex: none; width: 20px; height: 20px; fill: currentColor; }
-.volume .line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.editor { width: 21.5rem; padding: 1.125rem 1rem; }
+.editor__head { display: flex; justify-content: space-between; align-items: center; height: 1.75rem; }
+.editor__fold { margin-right: -.375rem; }
+.choices { display: flex; justify-content: space-between; margin-top: .5rem; }
+.choice { position: relative; display: flex; flex-direction: column; align-items: center; gap: .25rem; width: 6.125rem; color: var(--ink-pale); }
+.choice img { width: 5.75rem; height: 5.75rem; object-fit: contain; }
+.choice span { line-height: 1.125rem; border-bottom: 1px solid transparent; }
+.choice::before { content: ""; position: absolute; left: .0625rem; top: .25rem; width: 6rem; height: 5.5rem; border-radius: 50%; background: radial-gradient(closest-side, var(--accent) 35%, transparent); opacity: 0; }
+.choice[aria-pressed="true"]::before { opacity: .5; }
+.choice[aria-pressed="true"] { color: var(--ink); }
+.choice[aria-pressed="true"] span { border-color: var(--ink); }
 
-.credits { position: absolute; top: 52px; right: 0; width: 290px; padding: 14px 16px; border-radius: 16px; background: var(--bg); color: var(--muted); font-size: 13px; user-select: text; -webkit-user-select: text; z-index: 3; }
-.credits p + p { margin-top: 6px; }
+.voices { display: grid; gap: .625rem; margin-top: .625rem; }
+.voice { display: flex; align-items: center; gap: .625rem; }
+.tube { width: 1.625rem; height: 3rem; flex: none; cursor: ns-resize; touch-action: none; --c: var(--accent); }
+.tube--bass { --c: #7a932e; }
+.tube--drums { --c: #ec9a2e; }
+.tube svg { width: 100%; height: 100%; }
+.tube__glass { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+.tube__fluid { fill: var(--c); }
+.tube__glow { fill: var(--sheet); opacity: 0; }
+.is-muted .tube__fluid { fill: var(--rule); }
+.voice__name { flex: 1; line-height: 1.125rem; }
+.voice__name small { display: block; font-size: inherit; color: var(--ink-pale); }
+.toggles { display: flex; gap: .25rem; }
+.toggle { display: grid; place-items: center; height: 2.25rem; min-width: 2.625rem; padding: 0 .5625rem; border: .078rem solid var(--rule); border-radius: .375rem; }
+.toggle--wave { padding: 0; }
+.toggle svg { width: 1.875rem; height: 1.5rem; }
+.toggle path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.toggle[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--sheet); }
 
-/* ---------- Раздуть и залить ---------- */
-.bellows { position: absolute; left: var(--edge); top: 50%; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; transform: translateY(-50%); }
-.bellows .btn { font-size: 17px; touch-action: none; }
+.settings { display: grid; gap: .375rem; border-top: 1px solid var(--rule); margin-top: .75rem; padding-top: .75rem; }
+.setting { display: flex; align-items: center; height: 2.75rem; }
+.setting img { width: 2.75rem; height: 2.75rem; object-fit: contain; margin-right: .625rem; }
+.setting > span { flex: 1; }
+.options { display: flex; gap: .125rem; }
+.option { display: grid; place-items: center; min-width: 1.875rem; height: 1.875rem; padding: 0 .5rem; border-radius: .375rem; }
+.option--value { min-width: 2.5rem; padding: 0; }
+.option[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
 
-/* ---------- Полка ---------- */
-.shelf { position: absolute; left: 50%; bottom: 28px; display: flex; justify-content: center; gap: 12px; transform: translateX(-50%); }
-.tool { --c: var(--fire); display: flex; flex-direction: column; align-items: center; gap: 6px; width: 104px; border-radius: 20px; color: var(--muted); font-size: 14px; cursor: grab; touch-action: none; -webkit-touch-callout: none; }
-.tool__pic { position: relative; display: grid; place-items: center; width: 84px; height: 84px; }
-.tool__icon { width: 48px; height: 48px; fill: var(--c); pointer-events: none; }
-.tool__ring { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linecap: round; transform: rotate(-90deg); opacity: 0; }
+/* ---------- Сцена. Внутри всё в em: 1em = 16 пикселей макета ---------- */
 
-.tool--guitar { --c: var(--guitar); }
-.tool--piano { --c: var(--piano); }
-.tool--violin { --c: var(--violin); }
-.tool--drum { --c: var(--drum); }
-.tool--bells { --c: var(--bells); }
-.tool--flute { --c: var(--flute); }
-.tool--voice { --c: var(--voice); }
+.scene { flex: 1; min-width: 0; height: 100dvh; position: relative; font-size: 1rem; }
+.scene__box { position: absolute; left: 50%; top: 50%; width: 44em; height: 56.25em; margin: -28.125em 0 0 -22em; }
+.scene__box > * { position: absolute; }
+.steam { left: -7.0625em; top: -9.375em; width: 58.125em; height: 38.75em; transform-origin: 50% 90%; pointer-events: none; }
+.fire { left: 4.5em; top: 31.25em; width: 35em; height: 25em; pointer-events: none; }
+.fire img { position: absolute; transform-origin: 50% 92%; }
+.fire img:nth-child(1) { left: -1.25em; top: 3.75em; width: 19.375em; height: 19.375em; }
+.fire img:nth-child(2) { left: 16.875em; top: 3.75em; width: 19.375em; height: 19.375em; }
+.fire img:nth-child(3) { left: 5em; top: -.5em; width: 25em; height: 25em; }
+.pot { left: 7.625em; top: 22em; width: 28.75em; height: 28.75em; pointer-events: none; }
+.pot img { width: 100%; height: 100%; }
 
-.tool.is-burning .tool__icon, .tool.is-embers .tool__icon, .tool.is-ash .tool__icon { opacity: .28; }
-.tool.is-burning .tool__ring { opacity: 1; }
-.tool.is-embers .tool__ring { opacity: 1; stroke: #A9B1B4; }
-.tool.is-dragged .tool__icon { opacity: 0; }
+.prop { touch-action: none; }
+.prop img { width: 100%; height: 100%; }
+.prop--bellows { left: .375em; top: 35em; width: 7.75em; height: 7.75em; }
+.prop--spoon { left: 36em; top: 34.75em; width: 7.75em; height: 7.75em; }
+.is-folded .prop--bellows { left: -7.375em; top: 40em; width: 9.375em; height: 9.375em; }
+.is-folded .prop--spoon { left: 42.5em; top: 39.375em; width: 9.375em; height: 9.375em; }
 
-/* Инструмент в полёте */
-.ghost { position: fixed; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; pointer-events: none; z-index: 5; }
-.ghost .tool__icon { width: 64px; height: 64px; }
+.top { left: .5em; top: 1.75em; right: 0; height: 2.75em; pointer-events: none; }
+.is-folded .top { left: -7.75em; }
+.title { position: absolute; left: 0; top: 0; font: 700 2.5em/1.1 var(--title); }
+.play { position: absolute; left: 7.625em; top: 0; width: 2.75em; height: 2.75em; border-radius: 50%; background: var(--ink); pointer-events: auto; }
+.play path { fill: var(--sheet); }
+.play__off, .is-playing .play__on { display: none; }
+.is-playing .play__off { display: inline; }
+.message { position: absolute; left: 0; top: 3.1em; max-width: 24em; font-size: 1em; }
 
-.debug { position: absolute; left: 12px; top: 12px; font: 12px/1.5 ui-monospace, monospace; color: var(--text); pointer-events: none; }
+.dissolving { right: .25em; top: 1.625em; display: flex; gap: .625em; pointer-events: none; }
+.is-folded .dissolving { right: -7.75em; }
+.badge { position: relative; width: 3.75em; height: 3.75em; }
+.badge svg { position: absolute; inset: 0; }
+.badge circle { fill: var(--sheet); stroke: var(--rule); stroke-width: 1.5; }
+.badge .badge__left { fill: none; stroke: var(--accent); stroke-width: 3; }
+.badge img { position: absolute; left: .5625em; top: .5625em; width: 2.625em; height: 2.625em; object-fit: contain; }
+
+.notes { inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.field, .liquid, .coal { pointer-events: all; cursor: pointer; touch-action: none; }
+.field:focus { outline: none; }
+.field__hit, .liquid, .coal__hit { fill: transparent; }
+.liquid { cursor: grab; }
+.bubble circle { fill: var(--sheet); stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.bubble path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.bubble.is-now circle { fill: var(--ink); }
+.bubble.is-now path { stroke: var(--sheet); }
+.bubble.is-cursor circle { stroke: var(--accent); stroke-width: 4; }
+.trace circle { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.coal circle { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; }
+.coal.is-on circle:first-child { fill: var(--accent); }
+.coal.is-now circle:first-child { fill: var(--ink); }
+.coal .coal__hit { fill: transparent; stroke: none; }
+.drop { fill: var(--accent); }
+
+/* ---------- Травы и зелья ---------- */
+
+.herbs { width: 19.5rem; padding: 1.125rem 1rem; }
+.herbs__grid { display: grid; grid-template-columns: repeat(3, 5.25rem); gap: .25rem .6875rem; margin-top: .625rem; }
+.herb { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; width: 100%; height: 7.875rem; touch-action: none; }
+.herb img { width: 5.125rem; height: 5.125rem; object-fit: contain; }
+.herb span { line-height: 1.125rem; white-space: nowrap; }
+.herb.is-held { opacity: .3; }
+kbd { position: absolute; left: .125rem; top: .125rem; font: 700 .8125rem/1rem var(--text); color: var(--ink-pale); }
+.handful { position: relative; display: flex; align-items: center; gap: .625rem; margin-top: .625rem; }
+.handful img { width: 4.5rem; height: 4.5rem; object-fit: contain; }
+.bottles { display: grid; grid-template-columns: repeat(3, 5.25rem); gap: .375rem .6875rem; margin-top: .625rem; }
+.bottles li { position: relative; }
+.bottle, .bottle img { width: 5.25rem; height: 5.25rem; }
+.bottle img { object-fit: contain; }
+.is-empty .bottle img { opacity: .45; }
+.uncork { position: absolute; right: 0; top: 0; width: 1.5rem; height: 1.5rem; font-size: 1.125rem; line-height: 1; color: var(--ink-pale); }
+.tint-4:not(.is-empty) img { filter: hue-rotate(285deg); }
+.tint-5:not(.is-empty) img { filter: hue-rotate(35deg) saturate(1.2); }
+.tint-6:not(.is-empty) img { filter: hue-rotate(170deg) saturate(.8); }
+.actions { display: flex; justify-content: space-between; margin-top: .625rem; }
+.link { text-decoration: underline; text-underline-offset: .2em; line-height: 1.5rem; }
+
+.ghost { position: fixed; left: 0; top: 0; width: 9rem; height: 9rem; margin: -4.5rem 0 0 -4.5rem; object-fit: contain; pointer-events: none; z-index: 5; }

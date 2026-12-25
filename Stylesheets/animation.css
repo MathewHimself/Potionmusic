@@ -1,16 +1,21 @@
-.btn { transition: background-color .18s, color .18s; }
-.hint { transition: opacity .5s; }
-.tool { transition: color .18s; }
-.tool__icon { transition: opacity .3s, transform .25s cubic-bezier(.2, .8, .2, 1); }
-.tool__ring { transition: opacity .3s, stroke .4s; }
+.herb img, .handful img, .bottle img, .choice img, .strip__item img, .prop img { transition: transform .18s ease-out; }
+.toggle, .option { transition: background-color .15s, color .15s; }
+.choice::before { transition: opacity .3s; }
+.herb { transition: opacity .15s; }
 
 @media (hover: hover) {
-  .btn:hover:not(:active):not(.is-held) { background: var(--fire-ghost); color: var(--text); }
-  .tool:hover { color: var(--text); }
-  .tool:hover .tool__icon { transform: translateY(-4px); }
+  .herb:hover img, .handful:hover img, .bottle:hover img, .choice:hover img, .strip__item:hover img, .prop--spoon:hover img { transform: translateY(-.2rem) rotate(-3deg); }
 }
+.herb:active img, .bottle:active img, .choice:active img, .strip__item:active img { transform: scale(.94); }
+
+.prop--bellows img { transform-origin: 20% 30%; }
+.prop--bellows.is-pumped img { transform: scale(1.06, .8) rotate(7deg); }
+.pot.is-swapped { animation: land .38s cubic-bezier(.2, 1.4, .5, 1); }
+.fire.is-swapped { animation: flare .4s ease-out; }
+
+@keyframes land { from { transform: translateY(-2em); } }
+@keyframes flare { from { transform: scaleY(.6); transform-origin: 50% 100%; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn, .hint, .tool, .tool__icon, .tool__ring { transition-duration: .01s; }
-  .tool:hover .tool__icon { transform: none; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }
