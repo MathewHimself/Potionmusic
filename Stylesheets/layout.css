@@ -1,153 +1,183 @@
-/* Макет нарисован на 1440×900. 1rem = 16 пикселей макета и растёт вместе с окном,
-   поэтому все размеры в rem, а внутри сцены в em. */
+/* Макет нарисован на 1440×900. 1em = 16 пикселей макета и растёт вместе с окном,
+   поэтому координаты сцены и меню записаны в em: пиксели макета, делённые на 16. */
 :root {
   color-scheme: light;
-  --paper: #f3f0e3;
-  --sheet: #fbf9f0;
-  --ink: #2b1f18;
-  --ink-pale: #6e6055;
-  --rule: #cfc6b2;
-  --accent: #d8391f;
-  --title: "Old Standard TT", Georgia, serif;
-  --text: "Alegreya Sans", "Trebuchet MS", sans-serif;
-  font-size: clamp(11.5px, min(1.1111vw, 1.7777dvh), 28px);
+  --ink: #3b2415;
+  --line: #9a7a4e;
+  --note: #76552f;
+  --seal: #a62f16;
+  --leather: #7a4329;
+  --amber: #e0a24e;
+  --brew: #e8401c;
+  --charm: #c8682e;
+  --title: "Alegreya SC", Georgia, serif;
+  --text: "Alegreya", Georgia, serif;
+  font-size: clamp(9px, min(1.1111vw, 1.7777dvh), 30px);
 }
-:root[data-fire="ember"] { --accent: #a8452b; }
-:root[data-fire="witch"] { --accent: #4343c8; }
+:root[data-pot="iron"] { --brew: #a5c912; --charm: #4b4340; }
+:root[data-pot="glass"] { --brew: #7b3fe0; --charm: #7a5cd6; }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { background: var(--paper); color: var(--ink); font: 500 .9375rem/1.2 var(--text); overflow: hidden; }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+body { background: #f3e8be url("../images/forest.webp") center bottom / cover no-repeat; color: var(--ink); font: 500 1.0625rem/1.3 var(--text); overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 img { display: block; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
 svg { display: block; }
-[hidden] { display: none !important; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: .375rem; }
+:focus-visible { outline: .125rem solid var(--seal); outline-offset: .125rem; border-radius: .5rem; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.workshop { position: relative; display: flex; align-items: center; height: 100dvh; padding: 0 1.5rem; gap: 1.25rem; }
+.glade { position: relative; height: 100dvh; overflow: hidden; }
 
-/* ---------- Листы ---------- */
+/* ---------- Поляна ---------- */
 
-.sheet { position: relative; z-index: 2; flex: none; background: var(--sheet); border: .09375rem solid var(--ink); border-radius: .375rem; }
-.heading { font: 700 1.375rem/1.75rem var(--title); }
-.heading--ruled { border-top: 1px solid var(--rule); padding-top: .75rem; margin-top: .75rem; }
+.scene { position: absolute; left: 50%; bottom: 0; width: 90em; height: 56.25em; margin-left: -45em; font-size: 1rem; }
+.scene > * { position: absolute; }
+.scene img { width: 100%; }
 
-.strip { display: none; flex-direction: column; align-items: center; gap: .875rem; width: 5rem; padding: 1.125rem .625rem; }
-.is-folded .strip { display: flex; }
-.is-folded .editor { display: none; }
-.strip__item, .strip__item img { width: 3.75rem; height: 3.75rem; }
-.strip__item img { object-fit: contain; }
-.strip__arrow, .editor__fold { width: 2.25rem; height: 2.25rem; padding: .375rem; }
-.strip__arrow path, .editor__fold path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.shade { border-radius: 50%; background: rgb(74 44 20 / .55); mix-blend-mode: multiply; filter: blur(.875em); }
+.shade--logs { left: 17.2em; top: 41.5em; width: 20.6em; height: 2.1em; }
+.shade--bucket { left: 54.25em; top: 46.1em; width: 12.5em; height: 1.9em; }
+.shade--pot { left: 33.1em; top: 48em; width: 24.4em; height: 2.1em; }
 
-/* ---------- Редактор мелодии ---------- */
+.scene .rocks { left: 36em; top: 20.69em; width: 52.25em; pointer-events: none; }
+.logs { left: 5.8em; top: 22.94em; width: 36em; height: 24em; }
+.bucket { left: 57em; top: 34em; width: 13em; height: 13.4em; }
+.scene .bucket img { position: absolute; left: -3.56em; top: -4.44em; width: 17.81em; max-width: none; pointer-events: none; }
+.bucket__up, .bucket.is-pouring img { visibility: hidden; }
+.bucket.is-pouring { z-index: 3; }
+.bucket.is-pouring .bucket__up { visibility: visible; }
 
-.editor { width: 21.5rem; padding: 1.125rem 1rem; }
-.editor__head { display: flex; justify-content: space-between; align-items: center; height: 1.75rem; }
-.editor__fold { margin-right: -.375rem; }
-.choices { display: flex; justify-content: space-between; margin-top: .5rem; }
-.choice { position: relative; display: flex; flex-direction: column; align-items: center; gap: .25rem; width: 6.125rem; color: var(--ink-pale); }
-.choice img { width: 5.75rem; height: 5.75rem; object-fit: contain; }
-.choice span { line-height: 1.125rem; border-bottom: 1px solid transparent; }
-.choice::before { content: ""; position: absolute; left: .0625rem; top: .25rem; width: 6rem; height: 5.5rem; border-radius: 50%; background: radial-gradient(closest-side, var(--accent) 35%, transparent); opacity: 0; }
-.choice[aria-pressed="true"]::before { opacity: .5; }
-.choice[aria-pressed="true"] { color: var(--ink); }
-.choice[aria-pressed="true"] span { border-color: var(--ink); }
+.pot { left: 32.69em; top: 22.56em; width: 27.5em; height: 27.5em; pointer-events: none; }
+/* Бок котла закрывает собой поленья и ведро: клик по нему до них не доходит */
+.pot::after { content: ""; position: absolute; left: 8%; top: 4%; width: 84%; height: 74%; border-radius: 45% 45% 50% 50%; pointer-events: auto; }
+.liquid { left: 38.4em; top: 24.4em; width: 16em; height: 3.4em; border-radius: 50%; cursor: grab; touch-action: none; }
+.liquid:active { cursor: grabbing; }
 
-.voices { display: grid; gap: .625rem; margin-top: .625rem; }
-.voice { display: flex; align-items: center; gap: .625rem; }
-.tube { width: 1.625rem; height: 3rem; flex: none; cursor: ns-resize; touch-action: none; --c: var(--accent); }
-.tube--bass { --c: #7a932e; }
-.tube--drums { --c: #ec9a2e; }
-.tube svg { width: 100%; height: 100%; }
-.tube__glass { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
-.tube__fluid { fill: var(--c); }
-.tube__glow { fill: var(--sheet); opacity: 0; }
-.is-muted .tube__fluid { fill: var(--rule); }
-.voice__name { flex: 1; line-height: 1.125rem; }
-.voice__name small { display: block; font-size: inherit; color: var(--ink-pale); }
-.toggles { display: flex; gap: .25rem; }
-.toggle { display: grid; place-items: center; height: 2.25rem; min-width: 2.625rem; padding: 0 .5625rem; border: .078rem solid var(--rule); border-radius: .375rem; }
-.toggle--wave { padding: 0; }
-.toggle svg { width: 1.875rem; height: 1.5rem; }
-.toggle path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.toggle[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--sheet); }
+/* Верёвка с оберегами нарисована теми же линиями, что и на плашках */
+.line { left: 20.25em; top: 0; width: 40em; height: 20.625em; overflow: visible; touch-action: none; cursor: pointer; }
+.line path, .place path { fill: none; stroke: var(--c, var(--ink)); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.line .line__hit { stroke: none; pointer-events: all; }
+.line .rope { stroke-width: 4; }
+.place { pointer-events: none; }
+.place circle, .place ellipse { fill: var(--c, var(--ink)); }
+.place .charm { fill: var(--charm); stroke-width: 1.25; }
+.place.is-changed { --c: var(--seal); --charm: var(--seal); }
+.place.is-empty path, .place.is-empty g, .place.is-off { display: none; }
+.place.is-empty circle { r: 5px; }
+.place.is-cursor circle { r: 8px; fill: var(--seal); }
 
-.settings { display: grid; gap: .375rem; border-top: 1px solid var(--rule); margin-top: .75rem; padding-top: .75rem; }
-.setting { display: flex; align-items: center; height: 2.75rem; }
-.setting img { width: 2.75rem; height: 2.75rem; object-fit: contain; margin-right: .625rem; }
-.setting > span { flex: 1; }
-.options { display: flex; gap: .125rem; }
-.option { display: grid; place-items: center; min-width: 1.875rem; height: 1.875rem; padding: 0 .5rem; border-radius: .375rem; }
-.option--value { min-width: 2.5rem; padding: 0; }
-.option[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+.fire { left: 38.62em; top: 34.94em; width: 15.62em; height: 15.62em; pointer-events: none; }
+.fire img { position: absolute; inset: 0; height: 100%; opacity: 0; }
+.fire img.is-lit { opacity: 1; }
+/* Рисунок один, но верх кадра с пламенем дышит, а поленья внизу стоят на месте */
+.fire__logs { mask-image: linear-gradient(transparent 53%, #000 57%); }
+.fire__flame { mask-image: linear-gradient(#000 53%, transparent 57%); transform-origin: 50% 57%; }
 
-/* ---------- Сцена. Внутри всё в em: 1em = 16 пикселей макета ---------- */
+/* Крышка: закрытая стоит на котле, снятая прислонена к нему слева */
+.lid { left: 36.79em; top: 19.69em; width: 19.25em; height: 10.02em; }
+.is-open .lid { transform: translate(-16.22em, 16.97em) rotate(-65.2deg) scale(.984); }
 
-.scene { flex: 1; min-width: 0; height: 100dvh; position: relative; font-size: 1rem; }
-.scene__box { position: absolute; left: 50%; top: 50%; width: 44em; height: 56.25em; margin: -28.125em 0 0 -22em; }
-.scene__box > * { position: absolute; }
-.steam { left: -7.0625em; top: -9.375em; width: 58.125em; height: 38.75em; transform-origin: 50% 90%; pointer-events: none; }
-.fire { left: 4.5em; top: 31.25em; width: 35em; height: 25em; pointer-events: none; }
-.fire img { position: absolute; transform-origin: 50% 92%; }
-.fire img:nth-child(1) { left: -1.25em; top: 3.75em; width: 19.375em; height: 19.375em; }
-.fire img:nth-child(2) { left: 16.875em; top: 3.75em; width: 19.375em; height: 19.375em; }
-.fire img:nth-child(3) { left: 5em; top: -.5em; width: 25em; height: 25em; }
-.pot { left: 7.625em; top: 22em; width: 28.75em; height: 28.75em; pointer-events: none; }
-.pot img { width: 100%; height: 100%; }
+/* Камни лежат полукругом перед костром, --i это номер шага */
+.stones { --gap: 2.62em; --bend: 3.3em; left: 46.4em; top: 49em; }
+.stone { --k: calc((var(--i) - 5.5) / 5.5); position: absolute; left: calc((var(--i) - 5.5) * var(--gap)); top: calc(var(--bend) * (1 - var(--k) * var(--k))); width: 2.9em; height: 2.5em; margin: -1.6em 0 0 -1.45em; }
+.stone::before { content: ""; position: absolute; left: -4%; bottom: -6%; width: 108%; height: 36%; border-radius: 50%; background: rgb(74 44 20 / .5); filter: blur(.2em); }
+.stone__art { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; transform-origin: 50% 100%; }
+.stone__art::before, .stone__art::after { content: ""; position: absolute; inset: 0; }
+.stone__art::before { background: var(--art) center bottom / contain no-repeat; }
+.stone__art::after { background: var(--heat, transparent); mask: var(--art) center bottom / contain no-repeat; mix-blend-mode: hard-light; opacity: 0; }
+.stone:nth-child(3n + 1) { --art: url("../images/stone-3.webp"); }
+.stone:nth-child(3n + 2) { --art: url("../images/stone-2.webp"); }
+.stone:nth-child(3n) { --art: url("../images/stone-1.webp"); }
+.stone:nth-child(4n + 2) .stone__art, .stone:nth-child(4n + 3) .stone__art { scale: -1 1; }
+.stone--k { --heat: linear-gradient(#b3200b, #ff6a1f 75%); }
+.stone--s { --heat: linear-gradient(#e08a12, #ffe27a 75%); }
+.stone--k .stone__art::after, .stone--s .stone__art::after { opacity: .72; }
+.stone--k .stone__art { filter: drop-shadow(0 0 .35em rgb(255 90 20 / .85)); }
+.stone--s .stone__art { filter: drop-shadow(0 0 .4em rgb(255 200 70 / .95)); }
+.stone.is-now .stone__art { transform: translateY(-.35em); }
 
-.prop { touch-action: none; }
-.prop img { width: 100%; height: 100%; }
-.prop--bellows { left: .375em; top: 35em; width: 7.75em; height: 7.75em; }
-.prop--spoon { left: 36em; top: 34.75em; width: 7.75em; height: 7.75em; }
-.is-folded .prop--bellows { left: -7.375em; top: 40em; width: 9.375em; height: 9.375em; }
-.is-folded .prop--spoon { left: 42.5em; top: 39.375em; width: 9.375em; height: 9.375em; }
+.drops { inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.drop { stroke: var(--ink); stroke-width: 1.75; fill: var(--brew); }
+.drop--water { fill: #14b3b0; }
+.drop--spark { fill: #ff9a2a; stroke: #8f2208; }
 
-.top { left: .5em; top: 1.75em; right: 0; height: 2.75em; pointer-events: none; }
-.is-folded .top { left: -7.75em; }
-.title { position: absolute; left: 0; top: 0; font: 700 2.5em/1.1 var(--title); }
-.play { position: absolute; left: 7.625em; top: 0; width: 2.75em; height: 2.75em; border-radius: 50%; background: var(--ink); pointer-events: auto; }
-.play path { fill: var(--sheet); }
-.play__off, .is-playing .play__on { display: none; }
-.is-playing .play__off { display: inline; }
-.message { position: absolute; left: 0; top: 3.1em; max-width: 24em; font-size: 1em; }
+.message { position: absolute; left: 50%; top: .5rem; width: 26rem; margin-left: -17.75rem; text-align: center; font: italic 500 1.375rem/1.3 var(--text); color: var(--note); opacity: 0; pointer-events: none; }
+.message.is-shown { opacity: 1; }
 
-.dissolving { right: .25em; top: 1.625em; display: flex; gap: .625em; pointer-events: none; }
-.is-folded .dissolving { right: -7.75em; }
-.badge { position: relative; width: 3.75em; height: 3.75em; }
-.badge svg { position: absolute; inset: 0; }
-.badge circle { fill: var(--sheet); stroke: var(--rule); stroke-width: 1.5; }
-.badge .badge__left { fill: none; stroke: var(--accent); stroke-width: 3; }
-.badge img { position: absolute; left: .5625em; top: .5625em; width: 2.625em; height: 2.625em; object-fit: contain; }
+.ghost { position: fixed; left: 0; top: 0; z-index: 9; width: 6rem; height: 6rem; margin: -3rem 0 0 -3rem; pointer-events: none; }
+.ghost--log { width: 11rem; height: auto; margin: -4rem 0 0 -5.500rem; }
 
-.notes { inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.field, .liquid, .coal { pointer-events: all; cursor: pointer; touch-action: none; }
-.field:focus { outline: none; }
-.field__hit, .liquid, .coal__hit { fill: transparent; }
-.liquid { cursor: grab; }
-.bubble circle { fill: var(--sheet); stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.bubble path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.bubble.is-now circle { fill: var(--ink); }
-.bubble.is-now path { stroke: var(--sheet); }
-.bubble.is-cursor circle { stroke: var(--accent); stroke-width: 4; }
-.trace circle { fill: none; stroke: var(--ink); stroke-width: 1.5; }
-.coal circle { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; }
-.coal.is-on circle:first-child { fill: var(--accent); }
-.coal.is-now circle:first-child { fill: var(--ink); }
-.coal .coal__hit { fill: transparent; stroke: none; }
-.drop { fill: var(--accent); }
+/* ---------- Пергаменты ---------- */
 
-/* ---------- Травы ---------- */
+.sheet { position: absolute; z-index: 4; font-size: 1rem; }
+.sheet::before, .card::before { content: ""; position: absolute; inset: -.25em; z-index: -1; background: var(--sheet) center / 100% 100% no-repeat; filter: drop-shadow(0 .25em .25em rgb(30 16 8 / .35)); }
+.title { font: 700 1.6875em/1.185 var(--title); text-align: center; }
 
-.herbs { width: 19.5rem; padding: 1.125rem 1rem; }
-.herbs__grid { display: grid; grid-template-columns: repeat(3, 5.25rem); gap: .25rem .6875rem; margin-top: .625rem; }
-.herb { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; width: 100%; height: 7.875rem; touch-action: none; }
-.herb img { width: 5.125rem; height: 5.125rem; object-fit: contain; }
-.herb span { line-height: 1.125rem; white-space: nowrap; }
-.herb.is-held { opacity: .3; }
-kbd { position: absolute; left: .125rem; top: .125rem; font: 700 .8125rem/1rem var(--text); color: var(--ink-pale); }
-.handful { position: relative; display: flex; align-items: center; gap: .625rem; margin-top: .625rem; }
-.handful img { width: 4.5rem; height: 4.5rem; object-fit: contain; }
-.actions { display: flex; justify-content: space-between; margin-top: 1rem; padding-top: 1rem; border-top: .078rem solid var(--rule); }
-.link { text-decoration: underline; text-underline-offset: .2em; line-height: 1.5rem; }
+.pots { left: 2.88em; top: 3.75em; width: 8.25em; height: 13.25em; --sheet: url("../images/sheet-pot.svg"); }
+.pots > .title { position: absolute; left: 0; right: 0; top: .444em; }
+.pots__list { position: absolute; left: 1.25em; top: 4.25em; display: flex; gap: .625em; }
+.pots__fold { position: absolute; left: 17.375em; top: .5em; width: 2.625em; height: 2.4em; padding: .5em; display: none; }
+.pots__fold path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pots__list > li { display: none; }
+.pots__list > .is-picked { display: block; }
+.pots.is-wide { width: 21em; --sheet: url("../images/sheet-pots.svg"); }
+.pots.is-wide::after { content: ""; position: absolute; left: 1.375em; right: 1.375em; top: 3.125em; height: 1px; background: var(--line); }
+.pots.is-wide .pots__list > li, .pots.is-wide .pots__fold { display: block; }
 
-.ghost { position: fixed; left: 0; top: 0; width: 9rem; height: 9rem; margin: -4.5rem 0 0 -4.5rem; object-fit: contain; pointer-events: none; z-index: 5; }
+.cell { position: relative; display: block; width: 5.75em; height: 5.75em; background: url("../images/cell.svg") center / 100% 100% no-repeat; touch-action: none; }
+.cell img { position: absolute; inset: 0; margin: auto; width: 80%; height: 80%; object-fit: contain; pointer-events: none; }
+.cell.is-shown, .is-wide .is-picked .cell { background-image: url("../images/cell-on.svg"); }
+.cell.is-held img { opacity: .35; }
+.pots .cell span { position: absolute; left: -1em; right: -1em; top: 100%; line-height: 1.3; margin-top: .3em; text-align: center; }
+/* Сургучная печать на выбранном котле */
+.seal { position: absolute; right: -.375em; top: -.5em; width: 1.75em; height: 1.75em; display: none; }
+.is-wide .is-picked .seal { display: block; }
+.seal path:first-child { fill: var(--seal); stroke: #5e1708; stroke-width: 1.5; }
+.seal path:last-child { fill: none; stroke: #f3d9b0; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+
+.herbs { right: 1.625rem; top: 3.75rem; width: 21em; height: 25.875em; font-size: .9435rem; --sheet: url("../images/sheet-herbs.svg"); }
+.herbs > .title { padding-top: 1.04em; }
+.herbs__grid { position: absolute; left: 1.25em; top: 4.75em; display: grid; grid-template-columns: repeat(3, 5.75em); gap: .75em .625em; }
+
+/* Плашка ложится поверх меню, но мышь проходит сквозь неё к соседней траве */
+.card { position: absolute; z-index: 2; left: .375em; width: 20.25em; pointer-events: none; }
+.card .title { position: absolute; left: 0; right: 0; top: .52em; }
+.card__art { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.card__pic { position: absolute; object-fit: contain; }
+.card__props { position: absolute; left: 1.625em; }
+.card__props li { display: flex; align-items: center; line-height: 1.4; white-space: nowrap; font-size: 1.0625em; }
+.card__props li::before { content: ""; width: .4em; height: .4em; margin: 0 .75em 0 .1em; background: var(--seal); rotate: 45deg; }
+.card__note { position: absolute; left: 1.68em; right: .5em; font: italic 500 .96875em/1.29 var(--text); color: var(--note); white-space: nowrap; }
+.card--herb { height: 27.5em; --sheet: url("../images/card-herb.svg"); }
+.card--herb .card__pic { left: 7.94em; top: 9.375em; width: 4.125em; height: 4.125em; }
+.card--herb .card__props { top: 21.1em; }
+.card--herb .card__note { top: 25.5em; }
+.card--0 { top: 10.875em; }
+.card--1 { top: 17.375em; }
+.card--2 { top: 23.9em; }
+.card--pot { top: 11.875em; height: 26.25em; --sheet: url("../images/card-pot.svg"); }
+.card--pot .card__pic { left: 6.5em; top: 3.875em; width: 7.25em; height: 7.25em; }
+.card--pot .card__props { top: 19.9em; }
+.card--pot .card__note { top: 24.2em; }
+
+.card path, .card line { fill: none; stroke: var(--c, var(--ink)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.card .card__rule { stroke: var(--line); }
+.card .card__dash { stroke: var(--line); stroke-dasharray: 6 5; }
+.card .is-before { --c: var(--line); }
+.card .rope { stroke-width: 2.25; }
+.card .is-before .rope { stroke-width: 1.5; stroke-dasharray: 6 4; }
+.card .is-changed { --c: var(--seal); }
+.card .charm { fill: var(--fill, var(--c, var(--ink))); }
+.card .is-before .charm { fill: none; }
+.card circle, .card ellipse { fill: var(--c, var(--ink)); }
+.card--copper { --fill: #c8682e; }
+.card--iron { --fill: #4b4340; }
+.card--glass { --fill: #7a5cd6; }
+
+/* ---------- В котле ---------- */
+
+.dissolving { position: absolute; z-index: 3; right: 23.5rem; top: 3.75rem; display: flex; gap: .94em; font-size: 1rem; pointer-events: none; }
+.badge { position: relative; width: 4.475em; height: 4.475em; }
+.badge img { position: absolute; inset: 0; margin: auto; width: 58%; height: 58%; }
+.badge circle { fill: none; stroke-width: 7; stroke: var(--leather); }
+.badge .badge__edge { fill: #ebd7ac; stroke: #2a170c; stroke-width: 11; }
+.badge .badge__left { stroke: var(--amber); }

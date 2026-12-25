@@ -1,20 +1,55 @@
-.herb img, .handful img, .choice img, .strip__item img, .prop img { transition: transform .18s ease-out; }
-.toggle, .option { transition: background-color .15s, color .15s; }
-.choice::before { transition: opacity .3s; }
-.herb { transition: opacity .15s; }
+.cell img, .stone__art, .logs img, .bucket { transition: transform .15s ease-out; }
+.stone__art::after { transition: opacity .3s; }
+.message { transition: opacity .6s; }
+.fire img { transition: opacity .5s; }
 
 @media (hover: hover) {
-  .herb:hover img, .handful:hover img, .choice:hover img, .strip__item:hover img, .prop--spoon:hover img { transform: translateY(-.2rem) rotate(-3deg); }
+  .cell:hover img { transform: translateY(-.15em) rotate(-3deg) scale(1.06); }
+  .logs:hover img, .bucket:hover { transform: translateY(-.25em); }
+  .stone:hover .stone__art { transform: translateY(-.2em); }
+  .is-open .lid:hover { transform: translate(-16.22em, 16.6em) rotate(-61deg) scale(.984); }
 }
-.herb:active img, .choice:active img, .strip__item:active img { transform: scale(.94); }
+.cell:active img { transform: scale(.94); }
+.logs:active img, .bucket:active { transform: translateY(.1em); }
 
-.prop--bellows img { transform-origin: 20% 30%; }
-.prop--bellows.is-pumped img { transform: scale(1.06, .8) rotate(7deg); }
+/* Крышка перелетает дугой между котлом и травой, а закрытая подпрыгивает: под ней кипит */
+.lid { animation: lid-on .55s cubic-bezier(.45, 0, .6, 1); }
+.is-open .lid { animation: lid-off .55s cubic-bezier(.4, 0, .5, 1); }
+.lid img { transform-origin: 50% 85%; animation: rattle 2.8s 1s infinite; }
+.is-open .lid img { animation: none; }
+
+.is-open .fire__flame { animation: burn 1.1s infinite ease-in-out alternate; }
+.fire.is-fed { animation: flare .5s ease-out; }
 .pot.is-swapped { animation: land .38s cubic-bezier(.2, 1.4, .5, 1); }
-.fire.is-swapped { animation: flare .4s ease-out; }
+.stone.is-hit .stone__art { animation: knock .25s ease-out; }
+.card { animation: unroll .16s ease-out; }
+.badge { animation: pop .3s cubic-bezier(.2, 1.4, .5, 1); }
 
+@keyframes lid-on {
+  0% { transform: translate(-16.22em, 16.97em) rotate(-65.2deg) scale(.984); }
+  65% { transform: translate(-1em, -5em) rotate(-8deg); }
+  90% { transform: translateY(.3em); }
+}
+@keyframes lid-off {
+  0% { transform: none; }
+  40% { transform: translate(-6em, -6em) rotate(-18deg); }
+}
+@keyframes rattle {
+  0%, 22%, 100% { transform: none; }
+  4%, 12% { transform: translateY(-.35em) rotate(-2.2deg); }
+  8%, 16% { transform: translateY(-.1em) rotate(1.8deg); }
+}
+@keyframes burn {
+  0% { transform: scaleY(.96) skewX(-1.5deg); }
+  40% { transform: scaleY(1.05) skewX(1deg); }
+  70% { transform: scaleY(.99) skewX(-.5deg); }
+  100% { transform: scaleY(1.07) skewX(2deg); }
+}
 @keyframes land { from { transform: translateY(-2em); } }
-@keyframes flare { from { transform: scaleY(.6); transform-origin: 50% 100%; } }
+@keyframes flare { 30% { transform: scale(1.1, 1.14); } }
+@keyframes knock { 30% { transform: translateY(-.4em) scale(1.08, .94); } }
+@keyframes unroll { from { opacity: 0; transform: translateY(-.4em); } }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

@@ -3,95 +3,65 @@
 <head>
   <meta charset="utf-8">
   <title>Зелье, синтезатор</title>
-  <meta name="claude:search" content="Веб-синтезатор «Зелье»: в котле над огнём варится мелодия, её ноты поднимаются пузырями. Мелодию играют лютня, флейта, скрипка, челеста и другие инструменты, у каждого котла свой ансамбль. Девять трав справа меняют мелодию, в редакторе слева выбирают котёл, огонь, волны синтов, темп и эхо. Акварель и чернильный контур на кремовой бумаге. Potion cauldron music toy, step sequencer, generative synth.">
+  <meta name="claude:search" content="Веб-синтезатор «Зелье»: на лесной поляне в котле над костром варится мелодия. Сними крышку, и она зазвучит. Поленья раздувают огонь и ускоряют темп, вода из ведра его гасит, камни у костра задают рисунок барабанов. Девять трав меняют мелодию, три котла меняют ансамбль: лютня и флейта, фагот и скрипка, челеста и окарина. Меню на рваном пергаменте, чернильный контур. Potion cauldron music toy, step sequencer, generative synth.">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#F3F0E3">
+  <meta name="theme-color" content="#F3E8BE">
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="Stylesheets/style.css?v=4">
+  <link rel="stylesheet" href="Stylesheets/style.css?v=5">
 </head>
 <body>
-  <main class="workshop" id="workshop">
+  <main class="glade">
+    <h1 class="unseen">Зелье</h1>
 
-    <!-- Редактор мелодии, свёрнутый в полоску -->
-    <nav class="sheet strip" id="strip" aria-label="Редактор мелодии, свёрнут">
-      <button class="strip__item" id="strip-pot" type="button" title="Сменить котёл (V)"><img alt="Котёл"></button>
-      <button class="strip__item" id="strip-fire" type="button" title="Сменить огонь (B)"><img alt="Огонь"></button>
-      <button class="strip__item" id="strip-rate" type="button" title="Дробность (G)"><img src="images/tool-mortar.webp" alt="Ступка: дробность"></button>
-      <button class="strip__item" id="strip-length" type="button" title="Число шагов (T)"><img src="images/tool-hourglass.webp" alt="Песочные часы: число шагов"></button>
-      <button class="strip__item" id="strip-echo" type="button" title="Эхо (H)"><img src="images/tool-alembic.webp" alt="Перегонный куб: эхо"></button>
-      <button class="strip__arrow" id="expand" type="button" aria-label="Раскрыть редактор" title="Раскрыть редактор"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <!-- Поляна. Предметы здесь и есть ручки управления -->
+    <section class="scene" id="scene" aria-label="Поляна с котлом">
+      <i class="shade shade--logs"></i><i class="shade shade--bucket"></i><i class="shade shade--pot"></i>
+      <img class="rocks" src="images/rocks.webp" alt="">
+
+      <button class="bucket" id="bucket" type="button" aria-label="Ведро: плеснуть воды, огонь тише" title="Плеснуть воды: огонь и темп на ступень ниже (B)">
+        <img src="images/bucket.webp" alt=""><img class="bucket__up" src="images/bucket-up.webp" alt="">
+      </button>
+      <button class="logs" id="logs" type="button" aria-label="Поленница: подбросить полено, огонь сильнее" title="Подбросить полено: огонь и темп на ступень выше (F)">
+        <img src="images/logs.webp" alt="">
+      </button>
+
+      <!-- Верёвка с оберегами: двенадцать мест, короче нитка, выше нота -->
+      <svg class="line" id="rope" viewBox="0 0 640 330" role="application" tabindex="0" aria-label="Верёвка с оберегами, ноты мелодии. Стрелки влево и вправо выбирают место, вверх и вниз меняют ноту, Delete снимает оберег">
+        <path class="line__hit" d="M72 40h496v278H72Z"/>
+        <path class="rope" d="M24-1200 72 62Q320 90 568 62L616-1200"/>
+        <g id="charms"></g>
+      </svg>
+
+      <div class="pot" id="pot"><img alt=""></div>
+      <div class="fire" id="fire" role="img" aria-label="Костёр"></div>
+      <div class="liquid" id="liquid" title="Помешать зелье по кругу: мелодия сдвигается (пробел)"></div>
+
+      <button class="lid" id="lid" type="button"><img alt=""></button>
+      <div class="stones" id="stones" role="group" aria-label="Камни у костра: рисунок барабанов"></div>
+
+      <svg class="drops" id="drops" viewBox="0 0 1440 900" aria-hidden="true"></svg>
+    </section>
+
+    <p class="message is-shown" id="message" role="status">Сними крышку, и зелье зазвучит</p>
+
+    <!-- Котлы -->
+    <nav class="sheet pots" id="pots" aria-label="Котёл">
+      <h2 class="title">Котёл</h2>
+      <button class="pots__fold" id="fold" type="button" aria-label="Свернуть котлы"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="m13.500 4-6 7 6 7"/></svg></button>
+      <ul class="pots__list" id="pot-list"></ul>
     </nav>
 
-    <!-- Редактор мелодии -->
-    <section class="sheet editor" id="editor" aria-label="Редактор мелодии">
-      <header class="editor__head">
-        <h2 class="heading">Котёл</h2>
-        <button class="editor__fold" id="collapse" type="button" aria-label="Свернуть редактор" title="Свернуть редактор"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-      </header>
-      <ul class="choices" id="pot-list"></ul>
-      <h2 class="heading heading--ruled">Огонь</h2>
-      <ul class="choices" id="fire-list"></ul>
-      <h2 class="heading heading--ruled">Голоса</h2>
-      <div class="voices" id="voices"></div>
-      <div class="settings">
-        <div class="setting" role="group" aria-label="Темп">
-          <img src="images/tool-bellows.webp" alt=""><span>Темп</span>
-          <div class="options">
-            <button class="option" id="tempo-down" type="button" aria-label="Медленнее">−</button>
-            <output class="option option--value" id="tempo">92</output>
-            <button class="option" id="tempo-up" type="button" aria-label="Быстрее">+</button>
-          </div>
-        </div>
-        <div class="setting" role="group" aria-label="Дробность"><img src="images/tool-mortar.webp" alt=""><span>Дробность</span><div class="options" id="rate"></div></div>
-        <div class="setting" role="group" aria-label="Шаги"><img src="images/tool-hourglass.webp" alt=""><span>Шаги</span><div class="options" id="length"></div></div>
-        <div class="setting" role="group" aria-label="Эхо"><img src="images/tool-alembic.webp" alt=""><span>Эхо</span><div class="options" id="echo"></div></div>
-      </div>
-    </section>
-
-    <!-- Котёл: пар, огонь, пузыри-ноты, угли-барабаны -->
-    <section class="scene" id="scene" aria-label="Котёл">
-      <div class="scene__box" id="box">
-        <img class="steam" id="steam" alt="">
-        <div class="fire" id="fire" aria-hidden="true"><img alt=""><img alt=""><img alt=""></div>
-        <div class="pot" id="pot" aria-hidden="true"><img alt=""></div>
-        <button class="prop prop--bellows" id="bellows" type="button" aria-label="Меха: ускорить мелодию" title="Меха: нажимай или держи (F)"><img src="images/tool-bellows.webp" alt=""></button>
-        <button class="prop prop--spoon" id="spoon" type="button" aria-label="Ложка: сдвинуть мелодию на шаг" title="Ложка: сдвинуть мелодию (пробел)"><img src="images/tool-spoon.webp" alt=""></button>
-
-        <svg class="notes" id="notes" viewBox="0 0 704 900">
-          <ellipse class="liquid" id="liquid" cx="352" cy="426" rx="150" ry="36"/>
-          <g id="field" class="field" role="application" tabindex="0" aria-label="Ноты мелодии. Стрелки влево и вправо выбирают шаг, вверх и вниз меняют ноту, Delete лопает пузырь">
-            <path class="field__hit" d="M0 84h704v274H0Z"/>
-            <g id="traces"></g>
-            <g id="bubbles"></g>
-          </g>
-          <g id="drops" aria-hidden="true"></g>
-          <g id="coals" role="group" aria-label="Рисунок барабанов"></g>
-        </svg>
-
-        <header class="top">
-          <h1 class="title">Зелье</h1>
-          <button class="play" id="play" type="button" aria-label="Играть" title="Играть (Enter)">
-            <svg viewBox="0 0 44 44" aria-hidden="true"><path class="play__on" d="M17 13.500v17l14-8.500Z"/><path class="play__off" d="M16 14h4.500v16H16zM23.5 14H28v16h-4.500z"/></svg>
-          </button>
-          <p class="message" id="message" role="status">Нажми на кнопку или брось траву в котёл</p>
-        </header>
-        <div class="dissolving" id="dissolving" aria-hidden="true"></div>
-      </div>
-    </section>
+    <!-- Травы, которые сейчас растворяются -->
+    <div class="dissolving" id="dissolving" aria-hidden="true"></div>
 
     <!-- Травы -->
-    <section class="sheet herbs" aria-label="Травы">
-      <h2 class="heading">Травы</h2>
-      <ul class="herbs__grid" id="herbs"></ul>
-      <button class="handful" id="handful" type="button"><kbd>R</kbd><img src="images/herb-handful.webp" alt=""><span>Горсть наугад</span></button>
-      <footer class="actions">
-        <button class="link" id="undo" type="button" title="Backspace">Отменить</button>
-        <button class="link" id="pour" type="button" title="Новая мелодия (N)">Вылить</button>
-      </footer>
+    <section class="sheet herbs" id="herbs" aria-label="Травы">
+      <h2 class="title">Травы</h2>
+      <ul class="herbs__grid" id="herb-list"></ul>
     </section>
   </main>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-  <script src="Javascripts/scripts.js?v=4"></script>
+  <script src="Javascripts/scripts.js?v=5"></script>
 </body>
 </html>

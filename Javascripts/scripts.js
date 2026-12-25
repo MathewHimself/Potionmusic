@@ -5,13 +5,11 @@
      Настройки. Всё, что влияет на звук и рецепт, лежит здесь.
      ========================================================================== */
 
-  const LEVEL = { lead: 0, answer: -1, magic: -15, bass: -5, spell: -20, chord: -15, drone: -25, choir: -21, kick: -3, hat: -13, snap: -11, bubble: -15, ember: -10, splash: -14 }; // дБ
-  const TEMPO = { max: 78, cool: 15, low: 50, high: 180, step: 4 };   // меха добавляют до 78 BPM, огонь остывает примерно за 15 с
+  const LEVEL = { lead: 0, answer: -1, magic: -15, bass: -5, spell: -20, chord: -15, drone: -25, choir: -21, kick: -3, hat: -13, snap: -11, bubble: -15, ember: -10, splash: -14, hiss: -16, thump: -4, clank: -9 }; // дБ
   const BAR = 12;                        // такт: 12 восьмых, четыре доли по три или два вальсовых круга
   const DISSOLVE = 8;                    // столько тактов растворяется трава
-  const BOIL = .62;                      // с такого жара зелье кипит и само меняет ноты
   const SCALE = 7;                       // ступеней в октаве
-  const ROWS = 15;                       // высота пузыря: две октавы лада
+  const ROWS = 15;                       // высота ноты: две октавы лада
   const UNDO = 60;
 
   /* Старинные лады от ре: фригийский, дорийский, миксолидийский, лидийский. chords: ступень на каждый такт.
@@ -23,7 +21,7 @@
     bright:  { scale: [0, 2, 4, 6, 7, 9, 11], chords: [0, 1, 0, 4] },
   };
   const MODE_ORDER = ['dark', 'dusk', 'neutral', 'bright'];
-  const ROOT = 50;                       // D3, нижний пузырь
+  const ROOT = 50;                       // D3, нижняя нота
 
   /* Рисунки баса и ударных: цифра громкости на каждую восьмую, 0 = тишина.
      В басе 6 = квинта, 7 = октава. Первый рисунок для жиги, waltz для вальса */
@@ -59,6 +57,7 @@
   const POTS = {
     copper: {
       name: 'Медь', mode: 'neutral', waves: ['triangle', 'sawtooth'], octave: 0, meter: 3,
+      card: { row: '0 2 1 . 4 3 . 5', props: ['Лютня и флейта', 'Весёлая жига, как в таверне'], note: 'Пахнет элем и жареным луком.' },
       lead: 'lute', answer: 'recorder', lift: 12, bass: 'pizz', chord: 'lute', drone: ['bagpipe', 50, 57],
       kick: ['frame', .82, 1], hat: ['tambourine', 1, 1], wall: { freq: 540, partials: [1, 1.52, 2.41, 2.93, 3.76, 4.9], ring: .3, noise: .25 },
       room: { time: 1.1, damp: .45, size: 1 }, wet: .3, chorus: .2, dist: 0,
@@ -66,6 +65,7 @@
     },
     iron: {
       name: 'Чугун', mode: 'dark', waves: ['sawtooth', 'square'], octave: -1, meter: 3,
+      card: { row: '-4 -2 -3 . 0 -1 . 1', props: ['Фагот и скрипка, ноты ниже', 'Тяжёлая жига, всё мрачнеет'], note: 'Помнит всё, что в нём варили.' },
       lead: 'bassoon', answer: 'fiddle', lift: 12, bass: 'pizz', chord: 'pizz', drone: ['voices', 50, 57],
       kick: ['taiko', .8, 1.15], hat: ['shaker', .8, .9], wall: { freq: 196, partials: [1, 1.36, 2.09, 2.74, 3.9, 5.3], ring: .13, noise: .6 },
       room: { time: 2.6, damp: .75, size: 2.2 }, wet: .42, chorus: .1, dist: .1,
@@ -73,6 +73,7 @@
     },
     glass: {
       name: 'Стекло', mode: 'bright', waves: ['sine', 'sine'], octave: 1, meter: 2,
+      card: { row: '4 6 5 . 8 7 . 9', props: ['Челеста и окарина, ноты выше', 'Лёгкий вальс, как у фей'], note: 'Ложкой не стучать.' },
       lead: 'celesta', answer: 'ocarina', lift: 0, bass: 'harp', chord: 'harp', drone: ['voices', 62, 69],
       kick: ['frame', 1.1, .5], hat: ['triangle', 1.2, .5], wall: { freq: 1480, partials: [1, 2.32, 4.25, 6.63], ring: .55, noise: .06 },
       room: { time: 3.8, damp: .15, size: 1.6 }, wet: .55, chorus: .6, dist: 0,
@@ -80,18 +81,21 @@
     },
   };
 
-  /* Огонь задаёт темп и характер ударных: pitch строит барабаны выше или ниже */
-  const FIRES = {
-    ember: { name: 'Угли',    bpm: 68,  pitch: .86, crush: 0,   level: .8,  crackle: .5 },
-    flame: { name: 'Пламя',   bpm: 92,  pitch: 1,   crush: 0,   level: 1,   crackle: .2 },
-    witch: { name: 'Ведьмин', bpm: 116, pitch: 1.14, crush: .4, level: .95, crackle: .12 },
-  };
+  /* Четыре огня: тлеющие угли и три костра. Огонь задаёт темп и характер ударных, самый сильный кипятит зелье.
+     pitch строит барабаны выше или ниже, heat раскрывает звук */
+  const FIRES = [
+    { name: 'угли',    bpm: 64,  pitch: .88, crush: 0,   level: .8,  crackle: .5,  heat: 0 },
+    { name: 'огонёк',  bpm: 84,  pitch: .96, crush: 0,   level: .95, crackle: .22, heat: .15 },
+    { name: 'костёр',  bpm: 104, pitch: 1.04, crush: 0,  level: 1,   crackle: .3,  heat: .4 },
+    { name: 'пламя',   bpm: 126, pitch: 1.12, crush: .15, level: 1,  crackle: .45, heat: .8 },
+  ];
+  const HOT = FIRES.length - 1;
 
   const WAVES = {
     sine:     { name: 'синус',       gain: 1,   path: 'M4 12c3-11 8-11 11 0s8 11 11 0' },
-    triangle: { name: 'треугольник', gain: .95, path: 'M3 17 9 6l9 12 7-12' },
-    sawtooth: { name: 'пила',        gain: .5,  path: 'M4 18 15 6v12L26 6' },
-    square:   { name: 'квадрат',     gain: .42, path: 'M4 19V6h11v13h11V6' },
+    triangle: { name: 'треугольник', gain: .95 },
+    sawtooth: { name: 'пила',        gain: .5 },
+    square:   { name: 'квадрат',     gain: .42 },
   };
   const WAVE_ORDER = Object.keys(WAVES);
   const RATES = [4, 6, 12];              // сколько шагов мелодии помещается в такт
@@ -99,21 +103,31 @@
   const ECHOES = [0, .3, .6, 1];
 
   /* turn меняет мелодию навсегда, fx нарастает и спадает, пока трава растворяется.
-     Клавиши стоят квадратом QWE / ASD / ZXC, как травы на полке. */
+     Клавиши стоят квадратом QWE / ASD / ZXC, как травы в меню.
+     card: что нарисовано на плашке. row: высота восьми нот на верёвке, ! изменилась, ) звенит эхом, . пауза, _ пусто */
   const HERBS = [
-    { id: 'nettle',     key: 'Q', name: 'Крапива',    hue: 95, groove: 'busy',    fx: { bright: .5 },            say: 'паузы зарастают нотами',            turn: fillRests },
-    { id: 'mint',       key: 'W', name: 'Мята',       hue: 135, groove: 'sparse',  fx: { echo: 1, room: .3 },     say: 'половина нот тает, остаётся эхо',   turn: thinOut },
-    { id: 'mushroom',   key: 'E', name: 'Мухомор',    hue: -25, fx: { wobble: 1 },             say: 'мелодия пошла задом наперёд',       turn: reverse },
-    { id: 'stjohn',     key: 'A', name: 'Зверобой',   hue: 35, groove: 'steady',  fx: { bright: 1.3 },           say: 'лад светлеет, конец тянется вверх', turn: (s, b) => tint(s, b, 1) },
-    { id: 'belladonna', key: 'S', name: 'Белладонна', hue: -95, fx: { room: 1, bright: -.8 },  say: 'лад темнеет, конец оседает вниз',   turn: (s, b) => tint(s, b, -1) },
-    { id: 'mandrake',   key: 'D', name: 'Мандрагора', hue: 15, groove: 'heavy',   fx: { dist: 1, crush: .6 },    say: 'всё рычит и уходит вниз',           turn: (s) => shiftAll(s, -1) },
-    { id: 'dandelion',  key: 'Z', name: 'Одуванчик',  hue: 25, groove: 'airy',    fx: { room: .6, echo: .4 },    say: 'ноты разлетаются вверх',            turn: (s) => shiftAll(s, 1) },
-    { id: 'fern',       key: 'X', name: 'Папоротник', hue: 75, groove: 'rolling', fx: { echo: .3 },              say: 'первый завиток повторяется лесенкой', turn: unfurl },
-    { id: 'firefly',    key: 'C', name: 'Светлячок',  hue: 45, groove: 'random',  fx: { bright: .8, wobble: .3 }, say: 'часть нот вспыхнула наугад',       turn: scatter },
+    { id: 'nettle',     key: 'Q', name: 'Крапива',    groove: 'busy',    fx: { bright: .5 },            turn: fillRests,
+      card: { row: '0 2 1 3! 4 3 4! 5', props: ['Паузы зарастают нотами', 'Барабаны частят'], note: 'Рвать только в рукавицах.' } },
+    { id: 'mint',       key: 'W', name: 'Мята',       groove: 'sparse',  fx: { echo: 1, room: .3 },     turn: thinOut,
+      card: { row: '0) _ 1) _ . 3) _ .', props: ['Половина нот тает', 'Остаётся долгое эхо'], note: 'Холодит даже тех, кто стоит рядом.' } },
+    { id: 'mushroom',   key: 'E', name: 'Мухомор',    fx: { wobble: 1 },             turn: reverse,
+      card: { row: '5! . 3! 4! . 1! 2! 0!', props: ['Мелодия идёт задом наперёд', 'Звук плывёт'], note: 'Кто надкусил, вышел раньше, чем вошёл.' } },
+    { id: 'stjohn',     key: 'A', name: 'Зверобой',   groove: 'steady',  fx: { bright: 1.3 },           turn: (s, b) => tint(s, b, 1),
+      card: { row: '0 2 1 . 5! 4! . 7!', props: ['Конец мелодии тянется вверх', 'Лад светлеет'], note: 'Собирать в полдень, пока солнце смотрит.' } },
+    { id: 'belladonna', key: 'S', name: 'Белладонна', fx: { room: 1, bright: -.8 },  turn: (s, b) => tint(s, b, -1),
+      card: { row: '0 2 1 . 3! 2! . 3!', props: ['Конец мелодии оседает вниз', 'Лад темнеет'], note: 'Красивая. Этим и опасна.' } },
+    { id: 'mandrake',   key: 'D', name: 'Мандрагора', groove: 'heavy',   fx: { dist: 1, crush: .6 },    turn: (s) => shiftAll(s, -1),
+      card: { row: '-4! -2! -3! . 0! -1! . 1!', props: ['Вся мелодия уходит вниз', 'Звук рычит'], note: 'Выдёргивать, заткнув уши.' } },
+    { id: 'dandelion',  key: 'Z', name: 'Одуванчик',  groove: 'airy',    fx: { room: .6, echo: .4 },    turn: (s) => shiftAll(s, 1),
+      card: { row: '4! 6! 5! . 8! 7! . 9!', props: ['Вся мелодия улетает вверх', 'Звук становится просторнее'], note: 'Главное, не чихнуть.' } },
+    { id: 'fern',       key: 'X', name: 'Папоротник', groove: 'rolling', fx: { echo: .3 },              turn: unfurl,
+      card: { row: '0 2 1 2! 4! 3! 4! 6!', props: ['Первый мотив идёт лесенкой', 'Барабаны катятся'], note: 'Разворачивается не спеша.' } },
+    { id: 'firefly',    key: 'C', name: 'Светлячок',  groove: 'random',  fx: { bright: .8, wobble: .3 }, turn: scatter,
+      card: { row: '0 4! 1 3! 4 1! . 7!', props: ['Часть нот меняется наугад', 'Барабаны тоже'], note: 'Не трава, но сам прилетел.' } },
   ];
 
-  /* Мелодия, с которой всё начинается: высота пузыря a–o, точка = пауза, цифра после ноты = дробление */
-  const START = { tune: 'h.llmlkjij..i.kmlkjigh..', mode: 'neutral', groove: 'steady', pot: 'copper', fire: 'flame', waves: ['triangle', 'sawtooth'], echo: 1, rate: 12, tempo: 92 };
+  /* Мелодия, с которой всё начинается: высота ноты a–o, точка = пауза, цифра после ноты = дробление */
+  const START = { tune: 'h.llmlkjij..i.kmlkjigh..', mode: 'neutral', groove: 'steady', pot: 'copper', fire: 1, waves: ['triangle', 'sawtooth'], echo: 1, rate: 12 };
 
   /* ==========================================================================
      Помощники
@@ -144,7 +158,8 @@
   /* ==========================================================================
      Зелье: единственный источник правды. Звук и картинка только читают его.
      steps: массив шагов, null = пауза, { row, split } = нота и её дробление.
-     coals: свой рисунок ударных из 12 шагов (k барабан, s ложка, . тишина), null = рисунок из groove.
+     fire: ступень огня, от неё темп.
+     coals: свой рисунок ударных из 12 камней (k барабан, s ложка, . тишина), null = рисунок из groove.
      ========================================================================== */
 
   const brewFrom = ({ tune, waves, ...rest }) => ({ ...rest, coals: null, waves: [...waves], steps: parseTune(tune) });
@@ -153,13 +168,12 @@
   let brew = brewFrom(START);
   const history = [];
   const dissolving = [];                 // { herb, age (в тактах) }
-  const fire = { heat: 0, glow: 0 };     // heat: цель от мехов, glow: сглаженный жар
+  const fire = { tempo: FIRES[START.fire].bpm, glow: FIRES[START.fire].heat, at: 0 };   // темп и жар плавно догоняют ступень огня
   const channels = {
-    melody: { name: 'Мелодия', level: .7, muted: false, wave: 0 },
-    bass: { name: 'Бас', level: .6, muted: false, wave: 1 },
-    drums: { name: 'Барабаны', level: .6, muted: false, parts: { kick: true, hat: true, snap: true } },
+    melody: { name: 'Мелодия', level: .7, muted: false },
+    bass: { name: 'Бас', level: .6, muted: false },
+    drums: { name: 'Барабаны', level: .6, muted: false },
   };
-  const PART_NAMES = { kick: 'Барабан', hat: 'Бубен', snap: 'Ложка' };
 
   const remember = () => {
     history.push(copy(brew));
@@ -265,8 +279,7 @@
   const fx = {};
   const out = {};
   const voices = {};
-  const pulse = { melody: 0, bass: 0, drums: 0 };
-  let ready = null, playing = false;
+  let ready = null, playing = false, open = false;   // open: крышка снята
 
   /* Записи начинают грузиться сразу, чтобы к первому нажатию всё было готово */
   const records = Object.fromEntries(Object.keys(INSTRUMENTS).map((name) => [name,
@@ -424,6 +437,7 @@
     }, 4096).toDestination();
     out.limiter = new Tone.Limiter(-3).connect(soft);
     out.gate = new Tone.Gain(0).connect(out.limiter);
+    out.props = new Tone.Gain(1).connect(out.limiter);   // крышка, поленья и вода слышны и на паузе
     out.glue = new Tone.Compressor({ threshold: -16, ratio: 2.5, attack: .02, release: .2 }).connect(out.gate);
 
     /* Общая каменная комната: каждый канал посылает в неё свою долю */
@@ -470,6 +484,7 @@
     voices.noise = [white, pink];
     voices.ember = new Burst(white, 'bandpass', 3000, 5, LEVEL.ember, drums);
     voices.splash = new Burst(pink, 'lowpass', 900, 2, LEVEL.splash, out.melody);
+    voices.hiss = new Burst(white, 'highpass', 2600, .5, LEVEL.hiss, out.props);
     voices.bubble = bubble();
     voices.walls = {};
     voices.rooms = {};
@@ -535,12 +550,19 @@
 
   /* ---------- Главный шаг: восьмая ---------- */
 
-  const tempoNow = () => brew.tempo + fire.glow * TEMPO.max;
+  /* Огонь разгорается и гаснет плавно, темп идёт за ним */
+  const warm = () => {
+    const now = performance.now(), k = 1 - Math.exp(-Math.min(1, (now - fire.at) / 1000) * 1.8), { bpm, heat } = FIRES[brew.fire];
+    fire.at = now;
+    fire.tempo += (bpm - fire.tempo) * k;
+    fire.glow += (heat - fire.glow) * k;
+  };
   let lastEchoTime = 0;
   function onStep(time) {
     const pos = Math.round(Tone.Transport.getTicksAtTime(time) / (Tone.Transport.PPQ / 3));
     const beat = pos % BAR, bar = Math.floor(pos / BAR);
-    Tone.Transport.bpm.value = tempoNow();
+    warm();
+    Tone.Transport.bpm.value = fire.tempo;
     const len = 20 / Tone.Transport.bpm.value;
 
     dissolving.forEach((d) => { d.age += 1 / BAR; });
@@ -548,10 +570,7 @@
     shapeEffects(time, len);
     if (Math.abs(len * 3 - lastEchoTime) > .012) { lastEchoTime = len * 3; fx.echo.delayTime.linearRampTo(lastEchoTime, .12, time); }
 
-    if (beat === 0 && fire.glow > BOIL && Math.random() < .75) {
-      brew.steps = mutate(brew.steps);
-      say('Кипит: зелье само меняет ноту');
-    }
+    if (beat === 0 && brew.fire === HOT && Math.random() < .5) brew.steps = mutate(brew.steps);   // на сильном огне зелье кипит и само меняет ноту
 
     const at = time + lilt(beat) * len;
     playMelody(pos, beat, at, len);
@@ -559,8 +578,8 @@
     playDrums(bar, beat, at);
   }
 
-  /* Мрак есть только в чугуне. Ведьмин огонь, белладонна и мандрагора сгущают его: громче голоса, больше барабанов */
-  const gloom = () => (brew.pot !== 'iron' ? 0 : .35 + (brew.fire === 'witch') * .35
+  /* Мрак есть только в чугуне. Сильный огонь, белладонна и мандрагора сгущают его: громче голоса, больше барабанов */
+  const gloom = () => (brew.pot !== 'iron' ? 0 : .35 + (brew.fire === HOT) * .35
     + dissolving.reduce((sum, d) => sum + (['belladonna', 'mandrake'].includes(d.herb.id) ? .45 * strength(d) : 0), 0));
 
   /* Одна нота мелодии: инструмент сверху, волна синта под ним */
@@ -575,7 +594,6 @@
     const stride = BAR / brew.rate;
     if (pos % stride) return;
     const count = brew.steps.length, i = (pos / stride) % count, s = brew.steps[i];
-    draw(time, () => { view.step = i; });
     if (!s) return;
     len *= stride;
     let gap = 1;
@@ -585,6 +603,7 @@
     /* Вопрос играет один, отвечает другой, каждый второй круг они играют вместе */
     const round = Math.floor(pos / stride / count), answering = i >= count / 2;
     const cast = round % 2 ? { lead: .85, answer: .7 } : answering ? { lead: .4, answer: 1 } : { lead: 1, answer: 0 };
+    draw(time, () => { charms[i].swing = 1; });
     let start = time + human();
     /* Украшения: форшлаг перед сильной нотой, мордент на долгой */
     if (s.split === 1 && beat % meter === 0 && Math.random() < .3) {
@@ -596,7 +615,6 @@
       const long = s.split > 1 ? len / s.split * .85 : gap * len * .92 - (start - time);
       sing(start + k * len / s.split, s.row, Math.max(.05, long), accent * .85 ** k, cast);
     }
-    draw(time, () => { pulse.melody = 1; view.columns[i].hit = 1; });
   };
 
   const playBass = (bar, beat, time, len) => {
@@ -606,7 +624,6 @@
       const midi = v === 6 ? near(chordTone(bar, 4), 36) : v === 7 ? root + 12 : root;
       voices.live[pot.bass].hit(out.bass, time + human(), Math.max(midi, 38), len * 3, v / 10 * db(LEVEL.bass));
       voices.bass.hit(time, midi, len * 2.2, v / 10, { attack: .01, decay: .25, sustain: .5, release: .08, cut: 420, env: 3 });
-      draw(time, () => { pulse.bass = 1; });
     }
     /* Аккорды: в жиге на слабую долю, в вальсе на вторую и третью. Струны перебираются, а не бьют разом */
     const chord = pot.meter === 3 ? beat % 6 === 3 : beat % 6 === 2 || beat % 6 === 4;
@@ -629,24 +646,21 @@
   const drum = ([name, rate, level], time, gain) => voices.live.drums.hit(fx.kit, time + human(), HIT[name], 1.2, gain * level, rate * FIRES[brew.fire].pitch);
   const playDrums = (bar, beat, time) => {
     const g = grooveNow(), pot = POTS[brew.pot], flame = FIRES[brew.fire];
-    const { parts } = channels.drums, coal = coalAt(beat);
+    const coal = coalAt(beat);
     const hat = +g.hat[beat];
     let kick = +g.kick[beat], snap = +g.snap[beat];
     if (brew.coals) { kick = coal === 'k' ? 8 : 0; snap = coal === 's' ? 7 : 0; }
-    draw(time, () => { view.beat = beat; });
+    draw(time, () => { stones.forEach((el, i) => el.classList.toggle('is-now', playing && i === beat)); });
     if (bar % 4 === 3 && beat > 8 && !snap && Math.random() < .5) snap = 4;   // сбивка в конце круга
-    if (kick && parts.kick) {
+    if (kick) {
       drum(pot.kick, time, kick / 9 * flame.level * db(LEVEL.kick));
-      draw(time, () => { pulse.drums = 1; });
     }
-    if (parts.kick && beat > 7 && gloom() > .6 && bar % 2) drum(pot.kick, time, (beat - 6) / 12 * db(LEVEL.kick));   // мрачная дробь в конце такта
-    if (snap && parts.snap) {
+    if (beat > 7 && gloom() > .6 && bar % 2) drum(pot.kick, time, (beat - 6) / 12 * db(LEVEL.kick));   // мрачная дробь в конце такта
+    if (snap) {
       playBuffer(voices.walls[brew.pot], fx.kit, time + human(), { rate: rand(.98, 1.02) * (beat % 2 ? 1.12 : 1), gain: snap / 9 * flame.level * db(LEVEL.snap) });
-      draw(time, () => { pulse.drums = Math.max(pulse.drums, .6); });
     }
-    if (hat && parts.hat) drum(pot.hat, time, hat / 6 * rand(.8, 1) * flame.level * db(LEVEL.hat));
-    if (parts.hat && brew.pot === 'glass' && beat === 0 && bar % 4 === 0) drum(['belltree', 1, .5], time, db(LEVEL.hat));
-    if (!parts.snap) return;
+    if (hat) drum(pot.hat, time, hat / 6 * rand(.8, 1) * flame.level * db(LEVEL.hat));
+    if (brew.pot === 'glass' && beat === 0 && bar % 4 === 0) drum(['belltree', 1, .5], time, db(LEVEL.hat));
     /* Зелье булькает, угли трещат: чем сильнее огонь, тем чаще */
     if (Math.random() < .16 + fire.glow * .5) {
       playBuffer(voices.bubble, fx.kit, time + rand(0, .08), { rate: rand(.6, 1.8) * (pot.octave < 0 ? .6 : pot.octave > 0 ? 1.7 : 1), gain: rand(.4, 1) * db(LEVEL.bubble) });
@@ -662,36 +676,44 @@
   const start = () => {
     if (!ready) {
       ready = Tone.start().then(async () => {
-        say('Музыканты настраивают инструменты');
+        say('Музыканты настраивают инструменты', true);
         voices.live = Object.fromEntries(Object.keys(INSTRUMENTS).map((name) => [name, new Sampler(name)]));
         await Promise.all(Object.values(voices.live).map((v) => v.load().catch(() => {})));
         buildAudio();
-        say(Object.values(voices.live).every((v) => v.marks) ? '' : 'Записи инструментов не загрузились, играют только волны');
+        const all = Object.values(voices.live).every((v) => v.marks);
+        say(all ? '' : 'Записи инструментов не загрузились, играют только волны', !all);
         [...voices.melody, voices.bass, ...voices.drone].forEach((v) => v.start());
         voices.noise.forEach((n) => n.start());
         fx.chorus.start();
-      }).catch((e) => { ready = null; say('Браузер не включил звук, нажми ещё раз'); throw e; });
+      }).catch((e) => { ready = null; say('Браузер не включил звук, сними крышку ещё раз', true); throw e; });
     }
     return ready;
   };
+  /* Крышка на котле = пауза */
+  const cover = (on) => {
+    open = !on;
+    document.body.classList.toggle('is-open', open);
+    $('lid').setAttribute('aria-label', open ? 'Крышка: накрыть котёл, пауза' : 'Крышка: снять, зелье зазвучит');
+    $('lid').title = open ? 'Накрыть котёл: пауза (Enter)' : 'Снять крышку: играть (Enter)';
+  };
   const setPlaying = async (on) => {
-    if (on) await start();
-    if (playing === on) return;
+    if (on === open) return;
+    cover(!on);
+    if (on) await start().catch((e) => { cover(true); throw e; });
+    if (open !== on || playing === on || !voices.live) return;
     playing = on;
     const now = Tone.now();
+    playBuffer(voices.walls[brew.pot], out.props, now + (on ? 0 : .45), { rate: on ? 1.3 : .8, gain: db(LEVEL.clank) });
     if (on) Tone.Transport.start(now + .03);
     else {
       Tone.Transport.pause(now);
       [...voices.melody, voices.bass, ...voices.drone].forEach((v) => v.hush(now));
+      stones.forEach((el) => el.classList.remove('is-now'));
     }
     out.gate.gain.rampTo(on ? 1.2 : 0, on ? .05 : .3);
-    document.body.classList.toggle('is-playing', on);
-    $('play').setAttribute('aria-label', on ? 'Пауза' : 'Играть');
   };
   const ignite = () => setPlaying(true).catch(() => {});
-  const preview = (row) => {
-    if (playing) sing(Tone.now(), row, .2, .6);
-  };
+  const preview = (row) => { if (playing) sing(Tone.now(), row, .2, .6); };
   const plop = () => {
     if (!playing) return;
     const now = Tone.now();
@@ -703,13 +725,11 @@
      Действия. Каждое меняет зелье и просит перерисовать подписи.
      ========================================================================== */
 
-  let sayAt = 0;
-  const say = (text) => { $('message').textContent = text; sayAt = performance.now(); };
-  const capital = (text) => text[0].toUpperCase() + text.slice(1);
+  /* Подпись слышит экранный диктор, а на поляне она появляется, только если без неё не понять, что делать */
+  const say = (text, shown = false) => { if (text) $('message').textContent = text; $('message').classList.toggle('is-shown', shown); };
 
   const stirIn = (herb) => {
     remember();
-    leaveTrace();
     brew.steps = herb.turn(brew.steps, brew);
     if (herb.groove) {
       brew.groove = herb.groove === 'random' ? pick(Object.keys(GROOVES).filter((g) => g !== brew.groove)) : herb.groove;
@@ -719,9 +739,9 @@
     if (same >= 0) dissolving.splice(same, 1);
     dissolving.push({ herb, age: 0 });
     if (dissolving.length > 5) dissolving.shift();
-    say(`${herb.name}: ${herb.say}`);
+    say(`${herb.name}. ${herb.card.props.join('. ')}`);
     plop();
-    splash();
+    spray('', 743, 415, 14, [-210, 210], [-460, -230]);
     refresh();
   };
   const toss = (herb, from) => {
@@ -742,14 +762,26 @@
     flash($('pot'), 'is-swapped');
     refresh();
   };
-  const setFire = (id) => {
-    if (brew.fire === id) return;
+  const setFire = (level) => {
     remember();
-    brew.fire = id;
-    brew.tempo = FIRES[id].bpm;
-    say({ ember: 'Угли: медленно, барабаны глухие', flame: 'Пламя: ровный темп', witch: brew.pot === 'iron' ? 'Ведьмин огонь: чугун поёт ещё мрачнее' : 'Ведьмин огонь: быстро, барабаны хрустят' }[id]);
-    flash($('fire'), 'is-swapped');
+    brew.fire = level;
+    say(`Огонь: ${FIRES[level].name}, ${FIRES[level].bpm} ударов в минуту`);
     refresh();
+  };
+  /* Полено поднимает огонь на ступень, вода из ведра опускает. Дрова не прогорают */
+  const feed = () => flyLog().then(() => {
+    if (voices.live) voices.live.drums.hit(out.props, Tone.now(), HIT.conga, 1, db(LEVEL.thump), .55);
+    spray('drop--spark', 743, 690, 10 + brew.fire * 4, [-190, 190], [-420, -160]);
+    flash($('fire'), 'is-fed');
+    if (brew.fire < HOT) setFire(brew.fire + 1);
+  });
+  const douse = () => {
+    if ($('bucket').classList.contains('is-pouring')) return;
+    pour(() => {
+      if (voices.live) { voices.splash.hit(Tone.now(), 1, .12); voices.hiss.hit(Tone.now() + .08, 1, .3); }
+      spray('drop--water', 840, 575, 18, [-260, -60], [-160, 40]);
+      if (brew.fire > 0) setFire(brew.fire - 1);
+    });
   };
   const setWave = (i, wave) => {
     remember();
@@ -757,16 +789,11 @@
     say(`${i ? 'Бас' : 'Мелодия'}: ${WAVES[wave].name}`);
     refresh();
   };
-  const setTempo = (by) => {
-    remember();
-    brew.tempo = clamp(brew.tempo + by, TEMPO.low, TEMPO.high);
-    refresh();
-  };
   const setRate = (rate) => {
     if (brew.rate === rate) return;
     remember();
     brew.rate = rate;
-    say({ 4: 'Ступка: крупные ноты, мелодия тянется', 6: 'Ступка: ноты через одну', 12: 'Ступка: мелкие ноты, мелодия бежит' }[rate]);
+    say({ 4: 'Крупные ноты, мелодия тянется', 6: 'Ноты через одну', 12: 'Мелкие ноты, мелодия бежит' }[rate]);
     refresh();
   };
   const setLength = (n) => {
@@ -778,40 +805,41 @@
       brew.steps = [...brew.steps, ...next];
     }
     brew.steps = brew.steps.slice(0, n);
-    say(`Песочные часы: ${n} ${n === 24 ? 'шага' : 'шагов'}`);
+    say(`${n} ${n === 24 ? 'шага' : 'шагов'}`);
     refresh();
   };
   const setEcho = (echo) => {
     if (brew.echo === echo) return;
     remember();
     brew.echo = echo;
-    say(echo ? 'Перегонный куб: больше пара, больше эха' : 'Перегонный куб: сухо, без эха');
+    say(echo ? 'Эха больше' : 'Без эха');
     refresh();
   };
-  const toggleCoal = (beat) => {
+  /* Камень у костра: холодный молчит, красный бьёт в барабан, жёлтый стучит ложкой */
+  const heatStone = (beat) => {
     remember();
     const coals = [...Array(BAR).keys()].map(coalAt);
-    coals[beat] = coals[beat] === '.' ? (beat % 6 === 3 ? 's' : 'k') : '.';
+    coals[beat] = { '.': 'k', k: 's', s: '.' }[coals[beat]];
     brew.coals = coals.join('');
-    say(coals[beat] === '.' ? 'Уголь погас, здесь тишина' : 'Уголь разгорелся, здесь удар');
+    flash(stones[beat], 'is-hit', 260);
+    say(STONES[coals[beat]]);
     refresh();
   };
+  const STONES = { '.': 'Камень остыл, здесь тишина', k: 'Камень раскалился, здесь барабан', s: 'Камень добела, здесь ложка' };
+  const mute = (id) => {
+    const c = channels[id];
+    c.muted = !c.muted;
+    say(`${c.name}: ${c.muted ? 'молчит' : 'снова звучит'}`);
+    applyLevels();
+  };
   const stir = (way, keep = true) => {
-    if (keep) { remember(); swingSpoon(); }
+    if (keep) remember();
     brew.steps = rotate(brew.steps, way);
     dissolving.forEach((d) => { d.age += .5; });
-    view.slide = -way;
     say(way > 0 ? 'Ложка: мелодия сдвинулась вперёд' : 'Ложка: мелодия сдвинулась назад');
-  };
-  const pump = () => {
-    ignite();
-    fire.heat = Math.min(1, fire.heat + .17);
-    flash($('bellows'), 'is-pumped', 170);
-    say(fire.heat > BOIL ? 'Меха: сейчас закипит' : 'Меха: огонь ускоряет мелодию');
   };
   const pourOut = () => {
     remember();
-    leaveTrace();
     brew.steps = freshTune();
     brew.mode = pick({ copper: ['neutral', 'neutral', 'bright', 'dusk'], iron: ['dark', 'dark', 'dusk'], glass: ['bright', 'bright', 'neutral'] }[brew.pot]);
     brew.groove = pick(['steady', 'sparse', 'rolling']);
@@ -823,7 +851,6 @@
   const undo = () => {
     const last = history.pop();
     if (!last) return say('Отменять больше нечего');
-    leaveTrace();
     brew = last;
     say('Шаг назад');
     refresh();
@@ -833,224 +860,7 @@
      Картинка
      ========================================================================== */
 
-  const view = { step: -1, beat: -1, cursor: -1, columns: [], coals: [], slide: 0, traceAge: 9, drops: [], badges: '' };
   const image = (name) => `images/${name}.webp`;
-  const notesArea = $('notes');
-
-  const flash = (el, name, ms = 520) => {
-    el.classList.remove(name);
-    void el.getBoundingClientRect();
-    el.classList.add(name);
-    clearTimeout(el.flashTimer);
-    el.flashTimer = setTimeout(() => el.classList.remove(name), ms);
-  };
-
-  /* Шаги стоят на тех же вертикалях, что и двенадцать углей */
-  const TOP = 100, LOW = 322, REST = 344;
-  const columnX = (i, count = brew.steps.length) => (i + .5) * 704 / count;
-  const rowY = (row) => LOW - row * (LOW - TOP) / (ROWS - 1);
-  const whereIs = (x, y) => ({
-    i: clamp(Math.floor(x / 704 * brew.steps.length), 0, brew.steps.length - 1),
-    row: clamp(Math.round((LOW - y) / (LOW - TOP) * (ROWS - 1)), 0, ROWS - 1),
-  });
-
-  for (let i = 0; i < Math.max(...LENGTHS); i++) {
-    const trace = svg('g', { class: 'trace' }, $('traces'));
-    svg('circle', { r: 16.5 }, trace);
-    const g = svg('g', { class: 'bubble' }, $('bubbles'));
-    view.columns.push({
-      row: 0, size: 0, rest: 1, hit: 0, g, trace,
-      parts: [svg('circle', { cx: 13, cy: -14, r: 7 }, g), svg('circle', { cx: -13, cy: -14, r: 6 }, g)],
-      body: svg('circle', { r: 16.5 }, g),
-      shine: svg('path', { d: 'M-10-2c0-4 3-7 6-8' }, g),
-    });
-  }
-  for (let i = 0; i < BAR; i++) {
-    const g = svg('g', { class: 'coal', transform: `translate(${columnX(i, BAR)} 877)` }, $('coals'));
-    svg('circle', { r: 6.5 }, g);
-    svg('circle', { class: 'coal__hit', r: 21 }, g);
-    g.addEventListener('click', () => toggleCoal(i));
-    view.coals.push(g);
-  }
-
-  /* Прежняя мелодия остаётся бледным следом: видно, что именно изменила трава */
-  const leaveTrace = () => {
-    view.traceAge = 0;
-    view.columns.forEach((c, i) => {
-      const s = brew.steps[i];
-      c.trace.style.display = s ? '' : 'none';
-      if (s) c.trace.setAttribute('transform', `translate(${columnX(i)} ${rowY(s.row)}) scale(${bubbleScale()})`);
-    });
-  };
-  const bubbleScale = () => ({ 6: 1.2, 12: 1, 24: .78 }[brew.steps.length]);
-
-  const splash = () => {
-    if (CALM.matches) return;
-    for (let i = 0; i < 12; i++) {
-      const el = svg('circle', { class: 'drop', r: rand(3, 8) }, $('drops'));
-      view.drops.push({ el, x: rand(280, 420), y: 420, vx: rand(-210, 210), vy: rand(-440, -220) });
-    }
-  };
-  const ghostOf = (herb) => {
-    const ghost = new Image();
-    ghost.src = image(`herb-${herb.id}`);
-    ghost.className = 'ghost';
-    ghost.alt = '';
-    document.body.append(ghost);
-    return ghost;
-  };
-  const fly = (herb, from) => {
-    const button = document.querySelector(`[data-herb="${herb.id}"]`);
-    const a = from || (({ left, top, width, height }) => ({ x: left + width / 2, y: top + height / 2 }))(button.getBoundingClientRect());
-    const box = $('liquid').getBoundingClientRect();
-    const b = { x: box.left + box.width * rand(.4, .6), y: box.top + box.height / 2 };
-    const ghost = ghostOf(herb);
-    const at = (x, y, turn, size) => `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${size})`;
-    button.classList.add('is-held');
-    const flight = ghost.animate([
-      { transform: at(a.x, a.y, 0, .8), easing: 'cubic-bezier(.2, .6, .5, 1)' },
-      { transform: at((a.x + b.x) / 2, Math.min(a.y, b.y) - 90, -100, 1), easing: 'cubic-bezier(.5, 0, .9, .6)' },
-      { transform: at(b.x, b.y, -200, .4) },
-    ], { duration: CALM.matches ? 1 : 460, fill: 'forwards' });
-    return flight.finished.catch(() => {}).then(() => { ghost.remove(); button.classList.remove('is-held'); });
-  };
-  const swingSpoon = () => {
-    if (CALM.matches) return;
-    const at = (x, y, turn) => ({ transform: `translate(${x}em, ${y}em) rotate(${turn}deg)` });
-    $('spoon').animate([at(0, 0, 0), at(-13.5, -14, 6), at(-17, -13, -6), at(-14, -12.5, 4), at(-13.5, -14, 6), at(0, 0, 0)], { duration: 760, easing: 'ease-in-out' });
-  };
-
-  const drawBubbles = (dt) => {
-    const count = brew.steps.length, k = 1 - Math.exp(-dt * 13), base = bubbleScale();
-    view.slide *= Math.exp(-dt * 11);
-    if (Math.abs(view.slide) < .01) view.slide = 0;
-    view.traceAge += dt;
-    $('traces').style.opacity = CALM.matches ? 0 : .4 * clamp(2.4 - view.traceAge, 0, 1);
-    const boil = fire.glow > BOIL && !CALM.matches ? 2.5 : 0;
-    view.columns.forEach((c, i) => {
-      const s = brew.steps[i], on = i < count;
-      c.g.style.display = on ? '' : 'none';
-      if (!on) { c.size = 0; return; }
-      const goal = s ? rowY(s.row) : REST;
-      if (!c.size) c.y = goal;
-      c.y += (goal - c.y) * k;
-      c.size += ((s ? base : .2 * Math.sqrt(base)) - c.size) * k;
-      c.hit *= Math.exp(-dt * 7);
-      const now = playing && i === view.step;
-      const x = columnX(i + view.slide) + (s ? rand(-boil, boil) : 0), y = c.y + (s ? rand(-boil, boil) : 0);
-      c.g.setAttribute('transform', `translate(${x} ${y}) scale(${c.size * (1 + (s ? c.hit * .2 + now * .2 : 0))})`);
-      c.g.setAttribute('class', `bubble${now ? ' is-now' : ''}${i === view.cursor ? ' is-cursor' : ''}`);
-      const split = s ? s.split : 1;
-      c.parts[0].style.display = split > 1 ? '' : 'none';
-      c.parts[1].style.display = split > 2 ? '' : 'none';
-      c.shine.style.display = s ? '' : 'none';
-    });
-    view.coals.forEach((g, i) => g.classList.toggle('is-now', playing && i === view.beat));
-  };
-
-  const drawFire = (t) => {
-    const power = playing ? .95 + fire.glow * .25 + pulse.drums * .05 : .75;
-    [...$('fire').children].forEach((el, i) => {
-      const flicker = CALM.matches || !playing ? 0 : Math.sin(t * (7 + fire.glow * 8) + i * 2.1) * .025;
-      const skew = CALM.matches || !playing ? 0 : Math.sin(t * 2.7 + i * 1.7) * 1.4;
-      el.style.transform = `scaleY(${power + flicker}) skewX(${skew}deg)`;
-    });
-    $('fire').style.opacity = playing ? 1 : .6;
-  };
-
-  const drawScene = (t, dt) => {
-    /* Пар: чем больше эха, тем он гуще, а растворяющиеся травы меняют его цвет */
-    let shift = 0, wet = 0;
-    for (const d of dissolving) {
-      shift += d.herb.hue * strength(d);
-      wet += ((d.herb.fx.echo || 0) + (d.herb.fx.room || 0)) * strength(d) * .3;
-    }
-    shift = clamp(shift, -80, 80);
-    const hue = { copper: shift, iron: 75 + shift * .5, glass: -shift * .7 }[brew.pot];
-    const thick = playing ? clamp(.28 + Math.sqrt(ECHOES[brew.echo]) * .68 + wet, 0, 1) : .35;
-    const steam = $('steam');
-    view.thick = (view.thick ?? thick) + (thick - (view.thick ?? thick)) * (1 - Math.exp(-dt * 3));
-    steam.style.opacity = view.thick.toFixed(3);
-    steam.style.filter = Math.abs(hue) < 3 ? '' : `hue-rotate(${Math.round(hue / 3) * 3}deg) saturate(.8)`;
-    if (!CALM.matches && playing) steam.style.transform = `scale(${.94 + view.thick * .06 + Math.sin(t * .5) * .012}, ${.9 + view.thick * .1 + Math.sin(t * .7) * .015}) skewX(${Math.sin(t * .4) * 1.5}deg)`;
-    if (!CALM.matches) $('pot').style.transform = fire.glow > BOIL ? `translate(${rand(-.06, .06)}em, ${rand(-.06, .06)}em)` : '';
-    for (let i = view.drops.length - 1; i >= 0; i--) {
-      const d = view.drops[i];
-      d.vy += 1100 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
-      d.el.setAttribute('cx', d.x); d.el.setAttribute('cy', d.y);
-      if (d.y > 440) { d.el.remove(); view.drops.splice(i, 1); }
-    }
-    drawDissolving();
-  };
-
-  /* Значки растворяющихся трав: кольцо показывает, сколько осталось */
-  const RING = 2 * Math.PI * 28.5;
-  const drawDissolving = () => {
-    const shown = dissolving.slice(-4);
-    const key = shown.map((d) => d.herb.id).join();
-    if (key !== view.badges) {
-      view.badges = key;
-      $('dissolving').replaceChildren(...shown.map((d) => {
-        const badge = document.createElement('div');
-        badge.className = 'badge';
-        const ring = svg('svg', { viewBox: '0 0 60 60' }, badge);
-        svg('circle', { cx: 30, cy: 30, r: 28.5 }, ring);
-        svg('circle', { class: 'badge__left', cx: 30, cy: 30, r: 28.5, transform: 'rotate(-90 30 30)', 'stroke-dasharray': RING }, ring);
-        const img = new Image();
-        img.src = image(`herb-${d.herb.id}`); img.alt = '';
-        badge.append(img);
-        return badge;
-      }));
-    }
-    [...$('dissolving').children].forEach((el, i) => el.querySelector('.badge__left').setAttribute('stroke-dashoffset', RING * clamp(shown[i].age / DISSOLVE, 0, 1)));
-  };
-
-  let before = performance.now();
-  const frame = (now) => {
-    const dt = Math.min(.05, (now - before) / 1000);
-    before = now;
-    fire.heat *= Math.exp(-dt / TEMPO.cool);
-    if (fire.heat < .015) fire.heat = 0;
-    fire.glow += (fire.heat - fire.glow) * (1 - Math.exp(-dt * 3));
-    for (const id in pulse) pulse[id] *= Math.exp(-dt * 8);
-    drawBubbles(dt); drawFire(now / 1000); drawScene(now / 1000, dt);
-    $('tempo').textContent = Math.round(tempoNow());
-    if (now - sayAt > 5000 && playing) $('message').textContent = '';
-    requestAnimationFrame(frame);
-  };
-
-  /* Подписи и состояния, которые меняются только от действий */
-  const press = (list, value) => { for (const b of $(list).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.value === String(value)); };
-  const show = (el, name) => { const src = image(name); if (el.getAttribute('src') !== src) el.src = src; };
-  const refresh = () => {
-    applyTimbre();
-    if (view.cursor >= brew.steps.length) view.cursor = brew.steps.length - 1;
-    document.documentElement.dataset.fire = brew.fire;
-    show($('pot').firstElementChild, `pot-${brew.pot}`);
-    show($('strip-pot').firstElementChild, `pot-${brew.pot}`);
-    show($('strip-fire').firstElementChild, `fire-${brew.fire}`);
-    for (const el of $('fire').children) show(el, `fire-${brew.fire}`);
-    show($('steam'), brew.pot === 'glass' ? 'steam-blue' : 'steam-red');
-    press('pot-list', brew.pot); press('fire-list', brew.fire);
-    press('rate', brew.rate); press('length', brew.steps.length); press('echo', brew.echo);
-    view.coals.forEach((g, i) => g.classList.toggle('is-on', coalAt(i) !== '.'));
-    for (const c of Object.values(channels)) {
-      c.row.classList.toggle('is-muted', c.muted);
-      c.tube.setAttribute('aria-valuenow', Math.round(c.level * 100));
-      c.tube.setAttribute('aria-valuetext', c.muted ? 'выключен' : `${Math.round(c.level * 100)}`);
-      const top = 44 - c.level * 34;
-      c.fluid.setAttribute('d', `M4 ${top}h18V37a9 9 0 0 1-18 0Z`);
-      if (c.wave !== undefined) {
-        c.caption.textContent = WAVES[brew.waves[c.wave]].name;
-        for (const b of c.toggles.children) b.setAttribute('aria-pressed', b.dataset.value === brew.waves[c.wave]);
-      } else for (const b of c.toggles.children) b.setAttribute('aria-pressed', c.parts[b.dataset.value]);
-    }
-  };
-
-  /* ==========================================================================
-     Панели и управление
-     ========================================================================== */
-
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
     if (className) el.className = className;
@@ -1059,101 +869,292 @@
     if (parent) parent.append(el);
     return el;
   };
-  const picture = (name, parent) => { const img = make('img', '', parent); img.src = image(name); img.alt = ''; img.draggable = false; return img; };
+  const picture = (name, parent, className = '') => { const img = make('img', className, parent); img.src = image(name); img.alt = ''; img.draggable = false; return img; };
+  const show = (el, name) => { const src = image(name); if (el.getAttribute('src') !== src) el.src = src; };
+  const flash = (el, name, ms = 520) => {
+    el.classList.remove(name);
+    void el.getBoundingClientRect();
+    el.classList.add(name);
+    clearTimeout(el.flashTimer);
+    el.flashTimer = setTimeout(() => el.classList.remove(name), ms);
+  };
 
-  /* Котлы и огни */
-  const choices = (list, table, prefix, choose) => {
-    for (const [id, { name }] of Object.entries(table)) {
-      const button = make('button', 'choice', make('li', '', $(list)));
-      button.dataset.value = id;
-      picture(`${prefix}-${id}`, button);
-      make('span', '', button, name);
-      button.addEventListener('click', () => choose(id));
+  const flames = FIRES.map((_, i) => ['fire__logs', 'fire__flame'].map((part) => picture(`fire-${i}`, $('fire'), part)));
+  const stones = Array.from({ length: BAR }, (_, i) => {
+    const el = make('button', 'stone', $('stones'));
+    el.style.setProperty('--i', i);
+    make('i', 'stone__art', el);
+    el.addEventListener('click', () => heatStone(i));
+    return el;
+  });
+
+  /* Точка макета 1440×900 в координатах окна */
+  const onScreen = (x, y) => {
+    const { left, top, width, height } = $('scene').getBoundingClientRect();
+    return { x: left + x / 1440 * width, y: top + y / 900 * height };
+  };
+  const drops = [];
+  const spray = (kind, x, y, count, [left, right], [up, down]) => {
+    if (CALM.matches) return;
+    for (let i = 0; i < count; i++) {
+      const el = svg('circle', { class: `drop ${kind}`, r: rand(3, 8), cx: x, cy: y }, $('drops'));
+      drops.push({ el, x: x + rand(-40, 40), y, vx: rand(left, right), vy: rand(up, down), left: rand(.5, .9) });
     }
   };
-  choices('pot-list', POTS, 'pot', setPot);
-  choices('fire-list', FIRES, 'fire', setFire);
+  const ghostOf = (name, className = 'ghost') => picture(name, document.body, className);
+  const arc = (ghost, a, b, lift, turns, sizes, duration) => {
+    const at = (x, y, k) => `translate(${x}px, ${y}px) rotate(${turns[k]}deg) scale(${sizes[k]})`;
+    return ghost.animate([
+      { transform: at(a.x, a.y, 0), easing: 'cubic-bezier(.2, .6, .5, 1)' },
+      { transform: at((a.x + b.x) / 2, Math.min(a.y, b.y) - lift, 1), easing: 'cubic-bezier(.5, 0, .9, .6)' },
+      { transform: at(b.x, b.y, 2) },
+    ], { duration: CALM.matches ? 1 : duration, fill: 'forwards' }).finished.catch(() => {}).then(() => ghost.remove());
+  };
+  const fly = (herb, from) => {
+    const button = document.querySelector(`[data-id="${herb.id}"]`);
+    const a = from || (({ left, top, width, height }) => ({ x: left + width / 2, y: top + height / 2 }))(button.getBoundingClientRect());
+    button.classList.add('is-held');
+    return arc(ghostOf(`herb-${herb.id}`), a, onScreen(rand(690, 790), 420), 90, [0, -100, -200], [.8, 1, .4], 480)
+      .then(() => button.classList.remove('is-held'));
+  };
+  const flyLog = () => arc(ghostOf('log', 'ghost ghost--log'), onScreen(500, 470), onScreen(743, 735), 60, [0, 110, 200], [.8, 1, .75], 520);
+  /* Ведро поднимается к огню, наклоняется и возвращается на место */
+  const pour = (splash) => {
+    const bucket = $('bucket');
+    bucket.classList.add('is-pouring');
+    const tilted = 'translate(-4.5em, -5.5em) rotate(-48deg)';
+    setTimeout(splash, CALM.matches ? 0 : 330);
+    bucket.animate([
+      { transform: 'none' }, { transform: 'translate(-3em, -6em) rotate(-8deg)', offset: .25 },
+      { transform: tilted, offset: .42 }, { transform: tilted, offset: .65 }, { transform: 'none' },
+    ], { duration: CALM.matches ? 1 : 900, easing: 'ease-in-out' }).finished.catch(() => {}).then(() => bucket.classList.remove('is-pouring'));
+  };
 
-  /* Дробность, шаги, эхо */
-  const options = (list, values, choose) => values.forEach((v) => {
-    const b = make('button', 'option', $(list), v);
-    b.dataset.value = v;
-    b.addEventListener('click', () => choose(v));
+  /* ---------- Плашки: верёвка с колокольчиками показывает, что станет с мелодией ---------- */
+
+  const BEFORE = '0 2 1 . 4 3 . 5';
+  const CHARMS = {
+    bell: { drop: 0, draw: (g) => { svg('path', { class: 'charm', d: 'M-7 11C-4.5 8.500-5 5-4.500 3-3.800-1 3.800-1 4.500 3 5 5 4.500 8.500 7 11Z' }, g); svg('ellipse', { cx: 0, cy: 14, rx: 2, ry: 1 }, g); } },
+    fang: { drop: -1, draw: (g) => svg('path', { class: 'charm', d: 'M-4.500 0h9C5 7 2 12-3 16-1.500 10-4.500 6-4.500 0Z' }, g) },
+    crystal: { drop: -2, draw: (g) => { svg('path', { class: 'charm', d: 'M0 0 5 6 0 17-5 6Z' }, g); svg('path', { d: 'M-5 6H5' }, g); } },
+  };
+  const CHARM_OF = { copper: CHARMS.bell, iron: CHARMS.fang, glass: CHARMS.crystal };
+  const drawRope = (art, x, y, row, kind, charm = CHARMS.bell) => {
+    const g = svg('g', { class: kind, transform: `translate(${x} ${y})` }, art);
+    svg('path', { class: 'rope', d: 'M2 5Q136 19 270 5' }, g);
+    row.split(' ').forEach((word, i) => {
+      const at = 22 + i * 32.5, t = (at - 2) / 268, sag = 5 + 28 * t * (1 - t);
+      if (word === '_') return;
+      if (word === '.') { svg('circle', { cx: at, cy: sag, r: 2.4 }, g); return; }
+      const low = 66.6 - parseInt(word, 10) * 5.4;
+      const place = svg('g', { class: word.endsWith('!') ? 'is-changed' : '', transform: `translate(${at} ${low})` }, g);
+      svg('path', { d: `M0 ${sag - low}V0` }, place);
+      charm.draw(svg('g', { transform: `translate(0 ${charm.drop})` }, place));
+      if (word.endsWith(')')) svg('path', { class: 'is-changed', d: 'M12 1q4 5 0 10M18-3q7 9 0 18M24-7q10 13 0 26' }, place);
+    });
+  };
+  const HERB_ART = (art, { row }) => {
+    svg('path', { class: 'card__rule', d: 'M24 54h274M24 330h274' }, art);
+    svg('path', { class: 'card__dash', d: 'M38 186h84M196 186h84' }, art);
+    drawRope(art, 24, 64, BEFORE, 'is-before');
+    drawRope(art, 24, 212, row, '');
+  };
+  const POT_ART = (art, { row }, id) => {
+    svg('path', { class: 'card__rule', d: 'M24 52h276M24 310h276' }, art);
+    drawRope(art, 26, 188, row, '', CHARM_OF[id]);
+  };
+
+  /* Плашка появляется над меню при наведении, фокусе с клавиатуры или долгом касании */
+  let shown = null, waiting = null;
+  const hideCard = () => {
+    clearTimeout(waiting);
+    if (!shown) return;
+    shown.card.remove();
+    shown.cell.classList.remove('is-shown');
+    shown = null;
+  };
+  const showCard = (cell, host, { name, pic, card, className, height, draw: art, id }) => {
+    hideCard();
+    const el = make('div', `card ${className}`, host);
+    el.setAttribute('role', 'tooltip');
+    art(svg('svg', { class: 'card__art', viewBox: `0 0 324 ${height}`, 'aria-hidden': 'true' }, el), card, id);
+    make('h3', 'title', el, name);
+    picture(pic, el, 'card__pic');
+    const props = make('ul', 'card__props', el);
+    card.props.forEach((text) => make('li', '', props, text));
+    make('p', 'card__note', el, card.note);
+    cell.classList.add('is-shown');
+    shown = { card: el, cell };
+  };
+  const withCard = (cell, host, info) => {
+    const open = () => showCard(cell, host, info);
+    cell.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !e.buttons) { clearTimeout(waiting); waiting = setTimeout(open, 90); } });
+    cell.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideCard(); });
+    cell.addEventListener('focus', () => { if (cell.matches(':focus-visible')) open(); });
+    cell.addEventListener('blur', hideCard);
+    cell.addEventListener('contextmenu', (e) => e.preventDefault());
+    cell.addEventListener('pointerdown', (e) => {
+      cell.peeked = false;
+      if (e.pointerType !== 'mouse') waiting = setTimeout(() => { cell.peeked = true; open(); }, 350);
+    });
+    ['pointerup', 'pointercancel'].forEach((n) => cell.addEventListener(n, (e) => { if (e.pointerType !== 'mouse') hideCard(); }));
+  };
+
+  /* ---------- Верёвка с оберегами над котлом: секвенсор мелодии. Короче нитка, выше нота ---------- */
+
+  const ROPE = { left: 72, width: 496, top: 104, low: 286 };       // координаты внутри рисунка верёвки 640×330
+  const placeX = (i) => ROPE.left + (i + .5) * ROPE.width / brew.steps.length;
+  const ropeY = (x) => { const t = clamp((x - ROPE.left) / ROPE.width, 0, 1); return 62 + 56 * t * (1 - t); };
+  const rowY = (row) => ROPE.low - row * (ROPE.low - ROPE.top) / (ROWS - 1);
+  const charms = Array.from({ length: Math.max(...LENGTHS) }, () => {
+    const g = svg('g', { class: 'place' }, $('charms'));
+    return { g, knot: svg('circle', { r: 4 }, g), thread: svg('path', {}, g), body: svg('g', {}, g), key: '', row: null, y: 0, swing: 0, changed: 0 };
   });
-  options('rate', RATES, setRate);
-  options('length', LENGTHS, setLength);
-  options('echo', ECHOES.map((_, i) => i), setEcho);
+  brew.steps.forEach((note, i) => { if (note) Object.assign(charms[i], { row: note.row, y: rowY(note.row) }); });
+  const cursor = { at: -1 };
+  /* Обереги новой формы вешаются, только если сменился котёл, длина мелодии или дробление ноты */
+  const dressCharm = (c, note) => {
+    const key = `${brew.pot}${brew.steps.length}${note.split}`;
+    if (c.key === key) return;
+    c.key = key;
+    c.body.replaceChildren();
+    const size = brew.steps.length > 12 ? 1.35 : 2, { drop, draw: art } = CHARM_OF[brew.pot];
+    for (let k = 0; k < note.split; k++) art(svg('g', { transform: `translate(0 ${k * 11 * size}) scale(${size * .8 ** k}) translate(0 ${drop})` }, c.body));
+  };
+  const drawCharms = (t, dt) => {
+    const k = 1 - Math.exp(-dt * 11), heat = playing && !CALM.matches ? .8 + fire.glow * 5 : 0;
+    charms.forEach((c, i) => {
+      const on = i < brew.steps.length, note = on ? brew.steps[i] : null;
+      c.g.classList.toggle('is-off', !on);
+      if (!on) { c.row = null; return; }
+      const x = placeX(i), top = ropeY(x), row = note ? note.row : null;
+      if (row !== c.row) {
+        if (c.row === null) c.y = top;                              // новый оберег опускается с верёвки
+        if (row !== null) c.changed = 1.6;
+        c.row = row;
+      }
+      c.changed = Math.max(0, c.changed - dt);
+      c.swing *= Math.exp(-dt * 2.6);
+      const lean = c.swing * Math.sin(t * 13) * 11 + Math.sin(t * 1.7 + i * 1.3) * heat;
+      c.g.setAttribute('transform', `translate(${x} ${top})`);
+      c.g.classList.toggle('is-empty', !note);
+      c.g.classList.toggle('is-changed', c.changed > 0 || c.swing > .5);
+      c.g.classList.toggle('is-cursor', i === cursor.at);
+      if (!note) return;
+      dressCharm(c, note);
+      c.y += (rowY(note.row) - c.y) * k;
+      c.thread.setAttribute('d', `M0 0V${c.y - top}`);
+      c.thread.setAttribute('transform', `rotate(${lean})`);
+      c.body.setAttribute('transform', `rotate(${lean}) translate(0 ${c.y - top})`);
+    });
+  };
 
-  /* Голоса: пробирка с громкостью, название, волны или части барабанов */
-  for (const [id, c] of Object.entries(channels)) {
-    c.row = make('div', 'voice', $('voices'));
-    c.tube = make('div', `tube tube--${id}`, c.row);
-    c.tube.tabIndex = 0;
-    c.tube.title = 'Тяни вверх и вниз: громкость. Нажми: выключить';
-    for (const [k, v] of Object.entries({ role: 'slider', 'aria-label': `Громкость: ${c.name}`, 'aria-valuemin': 0, 'aria-valuemax': 100 })) c.tube.setAttribute(k, v);
-    const art = svg('svg', { viewBox: '0 0 26 48', 'aria-hidden': 'true' }, c.tube);
-    c.fluid = svg('path', { class: 'tube__fluid' }, art);
-    svg('path', { class: 'tube__glass', d: 'M1.5 2h23M4 2v35a9 9 0 0 0 18 0V2' }, art);
-    const name = make('div', 'voice__name', c.row, c.name);
-    c.toggles = make('div', 'toggles', c.row);
-    if (c.wave !== undefined) {
-      c.caption = make('small', '', name);
-      for (const [wave, w] of Object.entries(WAVES)) {
-        const b = make('button', 'toggle toggle--wave', c.toggles);
-        b.dataset.value = wave; b.title = w.name;
-        b.setAttribute('aria-label', `${c.name}: ${w.name}`);
-        svg('path', { d: w.path }, svg('svg', { viewBox: '0 0 30 24', 'aria-hidden': 'true' }, b));
-        b.addEventListener('click', () => setWave(c.wave, wave));
-      }
-    } else {
-      for (const part of Object.keys(c.parts)) {
-        const b = make('button', 'toggle', c.toggles, PART_NAMES[part]);
-        b.dataset.value = part;
-        b.addEventListener('click', () => { c.parts[part] = !c.parts[part]; refresh(); });
-      }
+  /* ---------- Кадр ---------- */
+
+  /* Кружки растворяющихся трав: янтарная дуга показывает, сколько осталось */
+  const RING = 2 * Math.PI * 30;
+  let badges = '';
+  const drawDissolving = () => {
+    const list = dissolving.slice(-4);
+    const key = list.map((d) => d.herb.id).join();
+    if (key !== badges) {
+      badges = key;
+      $('dissolving').replaceChildren(...list.map((d) => {
+        const badge = make('div', 'badge');
+        const ring = svg('svg', { viewBox: '0 0 72 72' }, badge);
+        svg('circle', { class: 'badge__edge', cx: 36, cy: 36, r: 30 }, ring);
+        svg('circle', { cx: 36, cy: 36, r: 30 }, ring);
+        svg('circle', { class: 'badge__left', cx: 36, cy: 36, r: 30, transform: 'rotate(-90 36 36)', 'stroke-dasharray': RING }, ring);
+        picture(`herb-${d.herb.id}`, badge);
+        return badge;
+      }));
     }
-    const change = () => { applyLevels(); refresh(); };
-    const setLevel = (v) => { c.level = clamp(v, 0, 1); c.muted = false; change(); };
-    const mute = () => { c.muted = !c.muted; say(`${c.name}: ${c.muted ? 'голос молчит' : 'голос снова звучит'}`); change(); };
-    let from = null;
-    c.tube.addEventListener('pointerdown', (e) => {
-      if (e.button) return;
-      c.tube.setPointerCapture(e.pointerId);
-      from = { y: e.clientY, level: c.level, moved: false };
+    [...$('dissolving').children].forEach((el, i) => el.querySelector('.badge__left').setAttribute('stroke-dashoffset', RING * clamp(list[i].age / DISSOLVE, 0, 1)));
+  };
+
+  let before = performance.now();
+  const frame = (now) => {
+    const dt = Math.min(.05, (now - before) / 1000);
+    before = now;
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const d = drops[i];
+      d.vy += 1100 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.left -= dt;
+      d.el.setAttribute('cx', d.x); d.el.setAttribute('cy', d.y);
+      if (d.left < 0) { d.el.remove(); drops.splice(i, 1); }
+    }
+    if (!CALM.matches) $('pot').firstElementChild.style.transform = playing && brew.fire === HOT ? `translate(${rand(-.06, .06)}em, ${rand(-.06, .06)}em)` : '';
+    drawCharms(now / 1000, dt);
+    drawDissolving();
+    requestAnimationFrame(frame);
+  };
+
+  /* То, что меняется только от действий */
+  const refresh = () => {
+    applyTimbre();
+    document.documentElement.dataset.pot = brew.pot;
+    show($('pot').firstElementChild, `pot-${brew.pot}`);
+    show($('lid').firstElementChild, `lid-${brew.pot}`);
+    flames.forEach((parts, i) => parts.forEach((el) => el.classList.toggle('is-lit', i === brew.fire)));
+    $('fire').setAttribute('aria-label', `Костёр: ${FIRES[brew.fire].name}`);
+    for (const li of $('pot-list').children) {
+      const picked = li.dataset.pot === brew.pot;
+      li.classList.toggle('is-picked', picked);
+      li.firstElementChild.setAttribute('aria-pressed', picked);
+    }
+    stones.forEach((el, i) => {
+      const coal = coalAt(i);
+      el.classList.toggle('stone--k', coal === 'k');
+      el.classList.toggle('stone--s', coal === 's');
+      el.setAttribute('aria-label', `Шаг ${i + 1}: ${{ '.': 'тишина', k: 'барабан', s: 'ложка' }[coal]}`);
     });
-    c.tube.addEventListener('pointermove', (e) => {
-      if (!from || (!from.moved && Math.abs(e.clientY - from.y) < 4)) return;
-      from.moved = true;
-      setLevel(from.level + (from.y - e.clientY) / 70);
-    });
-    c.tube.addEventListener('pointerup', () => { if (from && !from.moved) mute(); from = null; });
-    c.tube.addEventListener('pointercancel', () => { from = null; });
-    c.tube.addEventListener('keydown', (e) => {
-      const by = { ArrowUp: .1, ArrowRight: .1, ArrowDown: -.1, ArrowLeft: -.1 }[e.code];
-      if (by) { e.preventDefault(); setLevel(c.level + by); }
-      if (e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); mute(); }
+  };
+
+  /* ==========================================================================
+     Управление
+     ========================================================================== */
+
+  $('lid').addEventListener('click', () => setPlaying(!open).catch(() => {}));
+  $('logs').addEventListener('click', feed);
+  $('bucket').addEventListener('click', douse);
+
+  /* Меню котлов: свёрнуто до выбранного, раскрывается кликом */
+  const unfold = (on) => { hideCard(); $('pots').classList.toggle('is-wide', on); };
+  $('fold').addEventListener('click', () => unfold(false));
+  for (const [id, { name, card }] of Object.entries(POTS)) {
+    const li = make('li', '', $('pot-list'));
+    li.dataset.pot = id;
+    const cell = make('button', 'cell', li);
+    picture(`pot-${id}`, cell);
+    make('span', '', cell, name);
+    const seal = svg('svg', { class: 'seal', viewBox: '0 0 28 28', 'aria-hidden': 'true' }, cell);
+    svg('path', { d: 'M14 1.500c3-.5 4 1.500 6.500 2.500s4.500 2 5 5-.5 4 0 6.500-1 5-3.500 6.500-3.500 4-6.500 4.500-4.500-1-7.500-1.500-4.500-2.500-5.500-5.500-1-4-.5-7 1-5 3.500-7 5-3.500 8.500-4Z' }, seal);
+    svg('path', { d: 'm8.500 14 4 4 7-8' }, seal);
+    withCard(cell, $('pots'), { name, card, id, pic: `pot-${id}`, className: `card--pot card--${id}`, height: 420, draw: POT_ART });
+    cell.addEventListener('click', () => {
+      if (cell.peeked) return;
+      if ($('pots').classList.contains('is-wide')) setPot(id); else unfold(true);
     });
   }
 
   /* Траву можно нажать или перетащить в котёл */
-  for (const herb of HERBS) {
-    const button = make('button', 'herb', make('li', '', $('herbs')));
-    picture(`herb-${herb.id}`, button);
-    make('span', '', button, herb.name);
-    make('kbd', '', button, herb.key);
-    button.dataset.herb = herb.id;
-    button.title = capital(herb.say);
+  HERBS.forEach((herb, k) => {
+    const cell = make('button', 'cell', make('li', '', $('herb-list')));
+    picture(`herb-${herb.id}`, cell);
+    cell.dataset.id = herb.id;
+    cell.setAttribute('aria-label', `${herb.name}. ${herb.card.props.join('. ')}`);
+    withCard(cell, $('herbs'), { name: herb.name, card: herb.card, pic: `herb-${herb.id}`, className: `card--herb card--${Math.floor(k / 3)}`, height: 440, draw: HERB_ART });
     let drag = null;
-    button.addEventListener('pointerdown', (e) => {
+    cell.addEventListener('pointerdown', (e) => {
       if (e.button) return;
-      button.setPointerCapture(e.pointerId);
+      cell.setPointerCapture(e.pointerId);
       drag = { x: e.clientX, y: e.clientY, ghost: null };
     });
-    button.addEventListener('pointermove', (e) => {
+    cell.addEventListener('pointermove', (e) => {
       if (!drag) return;
       if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) {
-        drag.ghost = ghostOf(herb);
-        button.classList.add('is-held');
+        hideCard();
+        drag.ghost = ghostOf(`herb-${herb.id}`);
+        cell.classList.add('is-held');
       }
       if (drag.ghost) drag.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) rotate(-12deg)`;
     });
@@ -1163,72 +1164,76 @@
       drag = null;
       if (!ghost) return;
       ghost.remove();
-      button.classList.remove('is-held');
-      button.dragged = true;
-      setTimeout(() => { button.dragged = false; }, 0);
-      const box = $('scene').getBoundingClientRect();
-      const inside = e.clientX > box.left && e.clientX < box.right && e.clientY > box.top && e.clientY < box.bottom;
-      if (e.type === 'pointerup' && inside) toss(herb, { x: e.clientX, y: e.clientY });
+      cell.classList.remove('is-held');
+      cell.dragged = true;
+      setTimeout(() => { cell.dragged = false; }, 0);
+      const menu = $('herbs').getBoundingClientRect();
+      const outside = e.clientX < menu.left || e.clientX > menu.right || e.clientY < menu.top || e.clientY > menu.bottom;
+      if (e.type === 'pointerup' && outside) toss(herb, { x: e.clientX, y: e.clientY });
     };
-    button.addEventListener('pointerup', drop);
-    button.addEventListener('pointercancel', drop);
-    button.addEventListener('click', () => { if (!button.dragged) toss(herb); });
-  }
+    cell.addEventListener('pointerup', drop);
+    cell.addEventListener('pointercancel', drop);
+    cell.addEventListener('click', () => { if (!cell.dragged && !cell.peeked) { hideCard(); toss(herb); } });
+  });
 
-  const scenePoint = (e) => {
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(notesArea.getScreenCTM().inverse());
-    return [p.x, p.y];
+  /* Верёвка: тянуть оберег меняет ноту, клик снимает его, клик по пустому месту вешает новый */
+  const rope = $('rope');
+  const placeAt = (e) => {
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(rope.getScreenCTM().inverse());
+    return {
+      i: clamp(Math.floor((p.x - ROPE.left) / ROPE.width * brew.steps.length), 0, brew.steps.length - 1),
+      row: clamp(Math.round((ROPE.low + 14 - p.y) / (ROPE.low - ROPE.top) * (ROWS - 1)), 0, ROWS - 1),
+      y: p.y,
+    };
   };
-
-  /* Пузыри: тянуть меняет ноту, клик лопает, клик по пустому шагу выдувает новый */
-  let grab = null;
-  const field = $('field');
-  field.addEventListener('pointerdown', (e) => {
-    if (e.button) return;
-    field.setPointerCapture(e.pointerId);
-    view.cursor = -1;
-    const [x, y] = scenePoint(e);
-    const { i, row } = whereIs(x, y);
-    const s = brew.steps[i];
-    const onBubble = !!s && Math.abs(rowY(s.row) - y) < 24;
-    remember();
-    grab = { i, y, moved: false, onBubble };
-    if (!onBubble) { brew.steps[i] = note(row, s ? s.split : 1); preview(row); }
-  });
-  field.addEventListener('pointermove', (e) => {
-    if (!grab || grab.i >= brew.steps.length) return;
-    const [x, y] = scenePoint(e);
-    if (!grab.moved && Math.abs(y - grab.y) < 7) return;
-    grab.moved = true;
-    const { row } = whereIs(x, y);
-    const s = brew.steps[grab.i];
-    if (s && s.row === row) return;
-    brew.steps[grab.i] = note(row, s ? s.split : 1);
+  const hang = (i, row) => {
+    const old = brew.steps[i];
+    if (old && old.row === row) return;
+    brew.steps[i] = note(row, old ? old.split : 1);
     preview(row);
+  };
+  let grab = null;
+  rope.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    rope.setPointerCapture(e.pointerId);
+    cursor.at = -1;
+    const { i, row, y } = placeAt(e);
+    remember();
+    grab = { i, y, was: brew.steps[i], moved: false };
+    if (!grab.was) hang(i, row);
   });
-  field.addEventListener('pointerup', () => {
-    if (grab && grab.onBubble && !grab.moved) { brew.steps[grab.i] = null; say('Пузырь лопнул, теперь здесь пауза'); }
+  rope.addEventListener('pointermove', (e) => {
+    if (!grab || grab.i >= brew.steps.length) return;
+    const { row, y } = placeAt(e);
+    if (!grab.moved && Math.abs(y - grab.y) < 7) return;
+    if (!grab.moved) { grab.moved = true; grab.shift = brew.steps[grab.i] ? brew.steps[grab.i].row - row : 0; }
+    hang(grab.i, clamp(row + grab.shift, 0, ROWS - 1));
+  });
+  rope.addEventListener('pointerup', () => {
+    if (grab && grab.was && !grab.moved) { brew.steps[grab.i] = null; say('Оберег снят, здесь пауза'); }
     else if (grab) say('Нота изменилась');
     grab = null;
   });
-  field.addEventListener('pointercancel', () => { grab = null; });
-  field.addEventListener('blur', () => { view.cursor = -1; });
-  field.addEventListener('keydown', (e) => {
-    const n = brew.steps.length, way = { ArrowLeft: -1, ArrowRight: 1 }[e.code], lift = { ArrowUp: 1, ArrowDown: -1 }[e.code];
+  rope.addEventListener('pointercancel', () => { grab = null; });
+  rope.addEventListener('blur', () => { cursor.at = -1; });
+  rope.addEventListener('keydown', (e) => {
+    const way = { ArrowLeft: -1, ArrowRight: 1 }[e.code], lift = { ArrowUp: 1, ArrowDown: -1 }[e.code];
     if (!way && !lift && e.code !== 'Delete') return;
     e.preventDefault();
-    if (view.cursor < 0) { view.cursor = 0; return; }
-    if (way) { view.cursor = wrap(view.cursor + way, n); return; }
+    if (cursor.at < 0) { cursor.at = 0; return; }
+    if (way) { cursor.at = wrap(cursor.at + way, brew.steps.length); return; }
     remember();
-    const s = brew.steps[view.cursor];
-    brew.steps[view.cursor] = lift ? (s ? note(s.row + lift, s.split) : note(7)) : null;
-    if (lift) preview(brew.steps[view.cursor].row);
+    const old = brew.steps[cursor.at];
+    if (lift) hang(cursor.at, clamp(old ? old.row + lift : 7, 0, ROWS - 1)); else brew.steps[cursor.at] = null;
   });
 
-  /* Ложка: нажать на неё или крутить по поверхности зелья, каждые 45° сдвигают мелодию на шаг */
+  /* Зелье можно мешать по кругу: каждые 45° сдвигают мелодию на шаг */
   let twirl = null;
   const liquid = $('liquid');
-  const angleAt = (e) => { const [x, y] = scenePoint(e); return Math.atan2((y - 426) * 4, x - 352); };
+  const angleAt = (e) => {
+    const { left, top, width, height } = liquid.getBoundingClientRect();
+    return Math.atan2((e.clientY - top - height / 2) * width / height, e.clientX - left - width / 2);
+  };
   liquid.addEventListener('pointerdown', (e) => {
     if (e.button) return;
     liquid.setPointerCapture(e.pointerId);
@@ -1249,45 +1254,16 @@
   const letGo = () => { twirl = null; };
   liquid.addEventListener('pointerup', letGo);
   liquid.addEventListener('pointercancel', letGo);
-  $('spoon').addEventListener('click', () => stir(1));
-
-  /* Меха: нажать или держать */
-  let pumping = null;
-  const bellows = $('bellows');
-  bellows.addEventListener('pointerdown', (e) => {
-    if (e.button) return;
-    bellows.setPointerCapture(e.pointerId);
-    pump();
-    clearInterval(pumping);
-    pumping = setInterval(pump, 420);
-  });
-  const rest = () => { clearInterval(pumping); pumping = null; };
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => bellows.addEventListener(n, rest));
-  bellows.addEventListener('click', (e) => { if (e.detail === 0) pump(); else ignite(); });   // detail 0 = нажали с клавиатуры
-
-  const fold = (on) => { $('workshop').classList.toggle('is-folded', on); $(on ? 'expand' : 'collapse').focus({ preventScroll: true }); };
-  $('collapse').addEventListener('click', () => fold(true));
-  $('expand').addEventListener('click', () => fold(false));
-  if (matchMedia('(min-width: 821px) and (max-width: 1000px)').matches) $('workshop').classList.add('is-folded');
-
-  const after = (list, value) => list[(list.indexOf(value) + 1) % list.length];
-  const nextPot = () => setPot(after(Object.keys(POTS), brew.pot));
-  const nextFire = () => setFire(after(Object.keys(FIRES), brew.fire));
-  const nextRate = () => setRate(after(RATES, brew.rate));
-  const nextLength = () => setLength(after(LENGTHS, brew.steps.length));
-  const nextEcho = () => setEcho((brew.echo + 1) % ECHOES.length);
-
-  Object.entries({
-    play: () => setPlaying(!playing).catch(() => {}), handful: tossHandful, undo, pour: pourOut,
-    'tempo-down': () => setTempo(-TEMPO.step), 'tempo-up': () => setTempo(TEMPO.step),
-    'strip-pot': nextPot, 'strip-fire': nextFire, 'strip-rate': nextRate, 'strip-length': nextLength, 'strip-echo': nextEcho,
-  }).forEach(([id, act]) => $(id).addEventListener('click', act));
 
   /* Клавиатура. Коды клавиш не зависят от раскладки, русская тоже подходит */
+  const after = (list, value) => list[(list.indexOf(value) + 1) % list.length];
   const KEYS = {
-    KeyR: tossHandful, KeyF: pump, KeyG: nextRate, KeyT: nextLength, KeyH: nextEcho, KeyN: pourOut, Backspace: undo, KeyV: nextPot, KeyB: nextFire,
+    KeyF: feed, KeyB: douse, KeyV: () => setPot(after(Object.keys(POTS), brew.pot)),
+    KeyR: tossHandful, KeyN: pourOut, Backspace: undo,
+    KeyG: () => setRate(after(RATES, brew.rate)), KeyT: () => setLength(after(LENGTHS, brew.steps.length)), KeyH: () => setEcho((brew.echo + 1) % ECHOES.length),
     KeyY: () => setWave(0, after(WAVE_ORDER, brew.waves[0])), KeyU: () => setWave(1, after(WAVE_ORDER, brew.waves[1])),
-    Minus: () => setTempo(-TEMPO.step), Equal: () => setTempo(TEMPO.step),
+    Digit1: () => mute('melody'), Digit2: () => mute('bass'), Digit3: () => mute('drums'),
+    Escape: () => unfold(false),
   };
   HERBS.forEach((h) => { KEYS[`Key${h.key}`] = () => toss(h); });
 
@@ -1297,13 +1273,14 @@
       return;
     }
     if (e.code === 'Space') { e.preventDefault(); stir(e.shiftKey ? -1 : 1); return; }
-    if (e.code === 'Enter' && !e.target.closest('button')) { setPlaying(!playing).catch(() => {}); return; }
-    if (e.repeat && e.code !== 'KeyF') return;
+    if (e.repeat) return;
+    if (e.code === 'Enter' && !e.target.closest('button')) { setPlaying(!open).catch(() => {}); return; }
     if (KEYS[e.code]) { e.preventDefault(); KEYS[e.code](); }
   });
   /* Пробел на кнопке мешает зелье, а не нажимает её второй раз */
   addEventListener('keyup', (e) => { if (e.code === 'Space') e.preventDefault(); });
 
+  cover(true);
   refresh();
   requestAnimationFrame(frame);
 })();
