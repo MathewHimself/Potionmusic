@@ -5,44 +5,86 @@
      Настройки. Всё, что влияет на звук и рецепт, лежит здесь.
      ========================================================================== */
 
-  const LEVEL = { melody: -4, bass: -5, pad: -21, kick: -3, hat: -9, snap: -5, ember: -16, splash: -14 }; // дБ
+  const LEVEL = { lead: 0, answer: -1, magic: -15, bass: -5, spell: -20, chord: -15, drone: -25, choir: -21, kick: -3, hat: -13, snap: -11, bubble: -15, ember: -10, splash: -14 }; // дБ
   const TEMPO = { max: 78, cool: 15, low: 50, high: 180, step: 4 };   // меха добавляют до 78 BPM, огонь остывает примерно за 15 с
+  const BAR = 12;                        // такт: 12 восьмых, четыре доли по три или два вальсовых круга
   const DISSOLVE = 8;                    // столько тактов растворяется трава
   const BOIL = .62;                      // с такого жара зелье кипит и само меняет ноты
-  const ROWS = 15;                       // высота пузыря: три октавы пентатоники
+  const SCALE = 7;                       // ступеней в октаве
+  const ROWS = 15;                       // высота пузыря: две октавы лада
   const UNDO = 60;
 
-  /* Лады. scale: ступени для аккордов, melody: ноты пузырей, chords: ступень на каждый такт */
+  /* Старинные лады от ре: фригийский, дорийский, миксолидийский, лидийский. chords: ступень на каждый такт.
+     Самый мрачный, dark, открывается только в чугунном котле */
   const MODES = {
-    dark:    { scale: [0, 2, 3, 5, 7, 8, 10], melody: [0, 3, 5, 7, 8],  chords: [0, 5, 3, 4] },
-    neutral: { scale: [0, 2, 3, 5, 7, 9, 10], melody: [0, 3, 5, 7, 10], chords: [0, 3, 6, 4] },
-    bright:  { scale: [0, 2, 4, 5, 7, 9, 11], melody: [0, 2, 4, 7, 9],  chords: [0, 4, 5, 3] },
+    dark:    { scale: [0, 1, 3, 5, 7, 8, 10], chords: [0, 1, 0, 6] },
+    dusk:    { scale: [0, 2, 3, 5, 7, 9, 10], chords: [0, 3, 0, 6] },
+    neutral: { scale: [0, 2, 4, 5, 7, 9, 10], chords: [0, 6, 0, 3] },
+    bright:  { scale: [0, 2, 4, 6, 7, 9, 11], chords: [0, 1, 0, 4] },
   };
-  const MODE_ORDER = ['dark', 'neutral', 'bright'];
+  const MODE_ORDER = ['dark', 'dusk', 'neutral', 'bright'];
   const ROOT = 50;                       // D3, нижний пузырь
 
-  /* Рисунки баса и барабанов: по цифре громкости на шестнадцатую, 0 = тишина */
+  /* Рисунки баса и ударных: цифра громкости на каждую восьмую, 0 = тишина.
+     В басе 6 = квинта, 7 = октава. Первый рисунок для жиги, waltz для вальса */
   const GROOVES = {
-    steady:  { kick: '9000000070000000', snap: '0000800000008000', hat: '0030003000300040', bass: '9000006000700050' },
-    busy:    { kick: '9000006090000060', snap: '0000800200008003', hat: '4363436343634365', bass: '9060708090607060' },
-    sparse:  { kick: '9000000000000000', snap: '0000000080000000', hat: '0000003000000030', bass: '9000000000000000' },
-    heavy:   { kick: '9000000000900000', snap: '0000000090000000', hat: '5000500050005000', bass: '9000000080000090' },
-    rolling: { kick: '9000009000090000', snap: '0000800000008000', hat: '3033033030330330', bass: '9009009009009070' },
-    airy:    { kick: '7000000000000000', snap: '0000000000000000', hat: '0202020202020202', bass: '8000000060000000' },
+    steady:  { kick: '900000800000', snap: '000700000700', hat: '405405405405', bass: '900060700060', waltz: { kick: '900000700000', snap: '005050005050', hat: '402020402020', bass: '900000600000' } },
+    busy:    { kick: '900300900306', snap: '000802000804', hat: '645645645645', bass: '907906907906', waltz: { kick: '900003900030', snap: '006060006063', hat: '424242424242', bass: '900060700060' } },
+    sparse:  { kick: '900000000000', snap: '000000700000', hat: '000004000004', bass: '900000000000', waltz: { kick: '700000000000', snap: '000000005000', hat: '000040000040', bass: '900000000000' } },
+    heavy:   { kick: '900009900000', snap: '000000900000', hat: '500500500500', bass: '900008900080', waltz: { kick: '900000900000', snap: '009000009000', hat: '500000500000', bass: '900080900080' } },
+    rolling: { kick: '900700800700', snap: '004004004006', hat: '504504504504', bass: '900600900700', waltz: { kick: '900070700070', snap: '004000004040', hat: '402040402040', bass: '900060900070' } },
+    airy:    { kick: '600000000000', snap: '000000000000', hat: '020020020020', bass: '800000600000', waltz: { kick: '500000000000', snap: '000000000000', hat: '002000002000', bass: '800000000000' } },
   };
 
-  /* Котёл задаёт тембр обоих синтов: октава, огибающая, второй осциллятор, эффекты */
+  /* Живые инструменты. Каждый файл: ноты подряд, через step полутонов от low, по slot секунд с паузой GAP.
+     ring: струна или колокольчик звенит сама, иначе нота держится до следующей */
+  const GAP = .1;
+  const INSTRUMENTS = {
+    lute:     { low: 38, step: 4, count: 12, slot: 2,   ring: 1.1 },
+    recorder: { low: 62, step: 4, count: 8,  slot: 2 },
+    bassoon:  { low: 34, step: 4, count: 9,  slot: 2 },
+    fiddle:   { low: 50, step: 4, count: 9,  slot: 2 },
+    celesta:  { low: 62, step: 4, count: 9,  slot: 1.4, ring: 1.4 },
+    ocarina:  { low: 62, step: 4, count: 9,  slot: 2 },
+    harp:     { low: 38, step: 4, count: 13, slot: 2,   ring: 1.6 },
+    pizz:     { low: 26, step: 4, count: 8,  slot: 1.1, ring: .9 },
+    voices:   { low: 50, step: 4, count: 8,  slot: 3.9 },
+    bagpipe:  { low: 50, step: 7, count: 2,  slot: 4.7 },
+    drums:    { low: 0,  step: 1, count: 8,  slot: 1.3, ring: 1.3 },
+  };
+  const HIT = { taiko: 0, frame: 1, conga: 2, tambourine: 3, triangle: 4, belltree: 5, shaker: 6, rim: 7 };
+
+  /* Котёл это свой мир: кто играет, в каком ладу, что за танец, как звенит стенка и какое вокруг помещение.
+     lead задаёт вопрос, answer отвечает. Волны синтов звучат под ними слоем чар: огибающая от attack до mix, громкость spell */
   const POTS = {
-    copper: { name: 'Медь',      waves: ['triangle', 'triangle'], octave: 0,  attack: .012, decay: .22, sustain: .35, release: .09, cut: 3600, env: 1.8, ratio: 1,  mix: .5, dist: .04, chorus: .35 },
-    iron:   { name: 'Чугун',     waves: ['sawtooth', 'square'],   octave: -1, attack: .004, decay: .16, sustain: .3,  release: .05, cut: 1300, env: 3.5, ratio: .5, mix: .6, dist: .45, chorus: .1 },
-    glass:  { name: 'Стекло', waves: ['sine', 'sine'],        octave: 1,  attack: .002, decay: .32, sustain: 0,   release: .35, cut: 7000, env: 1.2, ratio: 3,  mix: .28, dist: 0,  chorus: .7 },
+    copper: {
+      name: 'Медь', mode: 'neutral', waves: ['triangle', 'sawtooth'], octave: 0, meter: 3,
+      lead: 'lute', answer: 'recorder', lift: 12, bass: 'pizz', chord: 'lute', drone: ['bagpipe', 50, 57],
+      kick: ['frame', .82, 1], hat: ['tambourine', 1, 1], wall: { freq: 540, partials: [1, 1.52, 2.41, 2.93, 3.76, 4.9], ring: .3, noise: .25 },
+      room: { time: 1.1, damp: .45, size: 1 }, wet: .3, chorus: .2, dist: 0,
+      attack: .012, decay: .22, sustain: .3, release: .09, cut: 2600, env: 1.6, ratio: 1, mix: .5, spell: -6,
+    },
+    iron: {
+      name: 'Чугун', mode: 'dark', waves: ['sawtooth', 'square'], octave: -1, meter: 3,
+      lead: 'bassoon', answer: 'fiddle', lift: 12, bass: 'pizz', chord: 'pizz', drone: ['voices', 50, 57],
+      kick: ['taiko', .8, 1.15], hat: ['shaker', .8, .9], wall: { freq: 196, partials: [1, 1.36, 2.09, 2.74, 3.9, 5.3], ring: .13, noise: .6 },
+      room: { time: 2.6, damp: .75, size: 2.2 }, wet: .42, chorus: .1, dist: .1,
+      attack: .02, decay: .16, sustain: .3, release: .06, cut: 700, env: 3, ratio: .5, mix: .6, spell: 2,
+    },
+    glass: {
+      name: 'Стекло', mode: 'bright', waves: ['sine', 'sine'], octave: 1, meter: 2,
+      lead: 'celesta', answer: 'ocarina', lift: 0, bass: 'harp', chord: 'harp', drone: ['voices', 62, 69],
+      kick: ['frame', 1.1, .5], hat: ['triangle', 1.2, .5], wall: { freq: 1480, partials: [1, 2.32, 4.25, 6.63], ring: .55, noise: .06 },
+      room: { time: 3.8, damp: .15, size: 1.6 }, wet: .55, chorus: .6, dist: 0,
+      attack: .05, decay: .32, sustain: .2, release: .35, cut: 6000, env: 1, ratio: 2, mix: .3, spell: -8,
+    },
   };
 
-  /* Огонь задаёт темп и характер барабанов */
+  /* Огонь задаёт темп и характер ударных: pitch строит барабаны выше или ниже */
   const FIRES = {
-    ember: { name: 'Угли',   bpm: 72,  low: 44, sweep: 1.6, tail: .16, hat: 5200, snap: 900,  crush: 0,   level: .8,  crackle: .5 },
-    flame: { name: 'Пламя',  bpm: 92,  low: 48, sweep: 3,   tail: .12, hat: 8000, snap: 1900, crush: .12, level: 1,   crackle: .2 },
-    witch: { name: 'Ведьмин', bpm: 108, low: 55, sweep: 6,  tail: .07, hat: 9500, snap: 3200, crush: .85, level: .95, crackle: .1 },
+    ember: { name: 'Угли',    bpm: 68,  pitch: .86, crush: 0,   level: .8,  crackle: .5 },
+    flame: { name: 'Пламя',   bpm: 92,  pitch: 1,   crush: 0,   level: 1,   crackle: .2 },
+    witch: { name: 'Ведьмин', bpm: 116, pitch: 1.14, crush: .4, level: .95, crackle: .12 },
   };
 
   const WAVES = {
@@ -52,8 +94,8 @@
     square:   { name: 'квадрат',     gain: .42, path: 'M4 19V6h11v13h11V6' },
   };
   const WAVE_ORDER = Object.keys(WAVES);
-  const RATES = [4, 8, 16];              // какой долей такта становится один шаг мелодии
-  const LENGTHS = [8, 16, 32];
+  const RATES = [4, 6, 12];              // сколько шагов мелодии помещается в такт
+  const LENGTHS = [6, 12, 24];
   const ECHOES = [0, .3, .6, 1];
 
   /* turn меняет мелодию навсегда, fx нарастает и спадает, пока трава растворяется.
@@ -64,20 +106,20 @@
     { id: 'mushroom',   key: 'E', name: 'Мухомор',    hue: -25, fx: { wobble: 1 },             say: 'мелодия пошла задом наперёд',       turn: reverse },
     { id: 'stjohn',     key: 'A', name: 'Зверобой',   hue: 35, groove: 'steady',  fx: { bright: 1.3 },           say: 'лад светлеет, конец тянется вверх', turn: (s, b) => tint(s, b, 1) },
     { id: 'belladonna', key: 'S', name: 'Белладонна', hue: -95, fx: { room: 1, bright: -.8 },  say: 'лад темнеет, конец оседает вниз',   turn: (s, b) => tint(s, b, -1) },
-    { id: 'mandrake',   key: 'D', name: 'Мандрагора', hue: 15, groove: 'heavy',   fx: { dist: 1, crush: .6 },    say: 'всё рычит октавой ниже',            turn: (s) => shiftOctave(s, -5) },
-    { id: 'dandelion',  key: 'Z', name: 'Одуванчик',  hue: 25, groove: 'airy',    fx: { room: .6, echo: .4 },    say: 'ноты разлетаются октавой выше',     turn: (s) => shiftOctave(s, 5) },
+    { id: 'mandrake',   key: 'D', name: 'Мандрагора', hue: 15, groove: 'heavy',   fx: { dist: 1, crush: .6 },    say: 'всё рычит и уходит вниз',           turn: (s) => shiftAll(s, -1) },
+    { id: 'dandelion',  key: 'Z', name: 'Одуванчик',  hue: 25, groove: 'airy',    fx: { room: .6, echo: .4 },    say: 'ноты разлетаются вверх',            turn: (s) => shiftAll(s, 1) },
     { id: 'fern',       key: 'X', name: 'Папоротник', hue: 75, groove: 'rolling', fx: { echo: .3 },              say: 'первый завиток повторяется лесенкой', turn: unfurl },
     { id: 'firefly',    key: 'C', name: 'Светлячок',  hue: 45, groove: 'random',  fx: { bright: .8, wobble: .3 }, say: 'часть нот вспыхнула наугад',       turn: scatter },
   ];
 
   /* Готовые сборы. Мелодия: высота пузыря a–o, точка = пауза, цифра после ноты = дробление */
   const BLENDS = [
-    { name: 'Боевое',  tune: 'ff.fi.f2h.f.ed.c2',                  mode: 'dark',    groove: 'heavy',   pot: 'iron',   fire: 'flame', waves: ['sawtooth', 'square'],   echo: 0, rate: 16, tempo: 104 },
-    { name: 'Лесное',  tune: 'k.mk.h.ik.nm.k2i.',                  mode: 'bright',  groove: 'rolling', pot: 'copper', fire: 'flame', waves: ['triangle', 'sawtooth'], echo: 1, rate: 16, tempo: 92 },
-    { name: 'Сонное',  tune: 'h.j.i.f..h.m.ki.',                   mode: 'neutral', groove: 'airy',    pot: 'glass',  fire: 'witch', waves: ['sine', 'triangle'],     echo: 3, rate: 8,  tempo: 76 },
+    { name: 'Боевое',  tune: 'h.hi.hk.jih.h.hi.hf.gh..', mode: 'dark',    groove: 'heavy',   pot: 'iron',   fire: 'flame', waves: ['sawtooth', 'square'],   echo: 1, rate: 12, tempo: 88 },
+    { name: 'Лесное',  tune: 'l.jh.jl.ml..n.ml.jk2.ih..', mode: 'neutral', groove: 'rolling', pot: 'copper', fire: 'flame', waves: ['triangle', 'sawtooth'], echo: 1, rate: 12, tempo: 104 },
+    { name: 'Сонное',  tune: 'l.o.n.k...l.m.l.k2.h.....', mode: 'bright',  groove: 'steady',  pot: 'glass',  fire: 'ember', waves: ['sine', 'sine'],         echo: 2, rate: 12, tempo: 66 },
   ];
-  const START = { tune: 'f.h.i..jh.i.f.d.', mode: 'neutral', groove: 'steady', pot: 'copper', fire: 'flame', waves: ['triangle', 'triangle'], echo: 1, rate: 16, tempo: 92 };
-  const SHELF_KEY = 'zelye-shelf-v2';
+  const START = { tune: 'h.llmlkjij..i.kmlkjigh..', mode: 'neutral', groove: 'steady', pot: 'copper', fire: 'flame', waves: ['triangle', 'sawtooth'], echo: 1, rate: 12, tempo: 92 };
+  const SHELF_KEY = 'zelye-shelf-v3';
 
   /* ==========================================================================
      Помощники
@@ -108,7 +150,7 @@
   /* ==========================================================================
      Зелье: единственный источник правды. Звук и картинка только читают его.
      steps: массив шагов, null = пауза, { row, split } = нота и её дробление.
-     coals: свой рисунок барабанов из 16 шагов (k бочка, s хлопок, . тишина), null = рисунок из groove.
+     coals: свой рисунок ударных из 12 шагов (k барабан, s ложка, . тишина), null = рисунок из groove.
      ========================================================================== */
 
   const brewFrom = ({ tune, waves, name, ...rest }) => ({ ...rest, coals: null, waves: [...waves], steps: parseTune(tune) });
@@ -123,7 +165,7 @@
     bass: { name: 'Бас', level: .6, muted: false, wave: 1 },
     drums: { name: 'Барабаны', level: .6, muted: false, parts: { kick: true, hat: true, snap: true } },
   };
-  const PART_NAMES = { kick: 'Бочка', hat: 'Хэт', snap: 'Треск' };
+  const PART_NAMES = { kick: 'Барабан', hat: 'Бубен', snap: 'Ложка' };
 
   const remember = () => {
     history.push(copy(brew));
@@ -131,6 +173,11 @@
   };
   const notes = (steps) => steps.flatMap((s, i) => (s ? [i] : []));
   const note = (row, split = 1) => ({ row: clamp(Math.round(row), 0, ROWS - 1), split });
+  /* Ближайшая устойчивая ступень: первая, третья или пятая. На сильной доле случай не фальшивит */
+  const settle = (row) => {
+    const near = [...Array(ROWS).keys()].filter((v) => [0, 2, 4].includes(v % SCALE));
+    return near.reduce((a, b) => (Math.abs(b - row) < Math.abs(a - row) ? b : a));
+  };
 
   /* ---------- Превращения. Каждое получает шаги и возвращает новые ---------- */
 
@@ -156,31 +203,37 @@
   }
   function reverse(steps) { return [...steps].reverse(); }
   function tint(steps, potion, way) {
-    potion.mode = MODE_ORDER[clamp(MODE_ORDER.indexOf(potion.mode) + way, 0, 2)];
+    potion.mode = MODE_ORDER[clamp(MODE_ORDER.indexOf(potion.mode) + way, potion.pot === 'iron' ? 0 : 1, 3)];
     const from = steps.length / 2;
     return steps.map((s, i) => (s && i >= from ? note(s.row + way * (i >= from * 1.5 ? 2 : 1), s.split) : s));
   }
-  function shiftOctave(steps, by) {
-    return steps.map((s) => {
-      if (!s) return s;
-      const row = s.row + by;
-      return note(row < 0 || row >= ROWS ? s.row : row, s.split);
-    });
+  function shiftAll(steps, way) {
+    const fits = (by) => steps.every((s) => !s || (s.row + by >= 0 && s.row + by < ROWS));
+    const by = way * ([SCALE, 4, 2].find((n) => fits(n * way)) ?? 1);   // октава, квинта, терция: что поместится в котёл
+    return steps.map((s) => s && note(s.row + by, s.split));
   }
   let lastLadder = -1;
   function unfurl(steps) {
     const ladders = [[0, 1, 2, 3], [0, 2, 4, 1], [0, -1, -2, 1], [0, 3, 1, -1]];
     lastLadder = pick([0, 1, 2, 3].filter((i) => i !== lastLadder));
-    let curl = steps.slice(0, 4);
-    if (!notes(curl).length) curl = [note(7), null, note(8), null];
+    const size = steps.length / 4 >= 3 ? 6 : 3;
+    let curl = steps.slice(0, size);
+    if (!notes(curl).length) curl = [note(7), null, note(8), note(9), null, null].slice(0, size);
     return steps.map((_, i) => {
-      const s = curl[i % 4];
-      return s ? note(s.row + ladders[lastLadder][Math.floor(i / 4) % 4], s.split) : null;
+      const s = curl[i % size];
+      return s ? note(s.row + ladders[lastLadder][Math.floor(i / size) % 4], s.split) : null;
     });
   }
   function scatter(steps) {
     const chosen = new Set(shuffle([...steps.keys()]).slice(0, Math.ceil(steps.length * .45)));
-    return steps.map((s, i) => (!chosen.has(i) ? s : Math.random() < .3 ? null : note(rand(4, 13), Math.random() < .15 ? 2 : 1)));
+    let row = 8;
+    return steps.map((s, i) => {
+      if (s) ({ row } = s);
+      if (!chosen.has(i)) return s;
+      row = clamp(row + pick([-4, -2, -1, 1, 2, 4]), 3, 13);
+      if (i % 3 === 0) row = settle(row);
+      return i % 3 && Math.random() < .35 ? null : note(row, Math.random() < .12 ? 2 : 1);
+    });
   }
   function rotate(steps, by) { return steps.map((_, i) => steps[wrap(i - by, steps.length)]); }
   function grind(steps) {
@@ -195,18 +248,18 @@
     out[i] = out[i] ? note(out[i].row + pick([-2, -1, 1, 2]), out[i].split) : note(7);
     return out;
   }
-  /* Новая основа: мотив, его повтор с поворотом, ответ и возврат */
+  /* Новая основа: вопрос повисает на терции или квинте, ответ начинается так же и приходит домой */
   function freshTune() {
-    const motif = () => {
-      let row = pick([5, 6, 7, 8]);
-      return [0, 1, 2, 3].map((i) => {
-        row = clamp(row + pick([-2, -1, 1, 2]), 3, 11);
-        return i === 0 || Math.random() < .5 ? note(row) : null;
-      });
-    };
-    const a = motif(), b = motif();
-    const lift = (m, by) => m.map((s) => s && note(s.row + by));
-    return [...a, ...lift(a, pick([1, 2])), ...b, ...lift(a, pick([-1, 0]))];
+    const feet = [[1, 0, 1], [1, 1, 1], [1, 0, 0], [1, 1, 0]];
+    const phrase = (row, beats) => Array.from({ length: beats }, () => pick(feet)).flatMap((foot) => foot.map((on, i) => {
+      if (!on) return null;
+      row = clamp(row + pick([-2, -1, -1, 1, 1, 2]), 4, 13);
+      if (i === 0) row = settle(row);
+      return note(row);
+    }));
+    const landing = (row) => [note(row), null, null];
+    const opening = phrase(pick([7, 9, 11]), 2);
+    return [...opening, ...phrase(10, 1), ...landing(pick([9, 11])), ...opening, note(pick([9, 10])), null, note(pick([6, 8])), ...landing(7)];
   }
 
   /* ==========================================================================
@@ -221,6 +274,92 @@
   const pulse = { melody: 0, bass: 0, drums: 0 };
   let ready = null, playing = false;
 
+  /* Записи начинают грузиться сразу, чтобы к первому нажатию всё было готово */
+  const records = Object.fromEntries(Object.keys(INSTRUMENTS).map((name) => [name,
+    fetch(`sounds/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)]));
+
+  const playBuffer = (buffer, target, time, { offset = 0, rate = 1, gain = 1, hold = 9, release = .06 }) => {
+    const ctx = Tone.getContext().rawContext;
+    const source = ctx.createBufferSource(), amp = ctx.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    amp.gain.setValueAtTime(0, time);
+    amp.gain.linearRampToValueAtTime(gain, time + .003);
+    amp.gain.setTargetAtTime(0, time + Math.max(.02, hold), release);
+    source.connect(amp);
+    Tone.connect(amp, target);
+    source.onended = () => { source.disconnect(); amp.disconnect(); };
+    source.start(time, offset);
+    source.stop(time + Math.max(.02, hold) + release * 7);
+  };
+
+  /* Живой инструмент: берёт ближайшую записанную ноту и чуть меняет ей высоту */
+  class Sampler {
+    constructor(name) { Object.assign(this, INSTRUMENTS[name], { name, marks: null }); }
+    async load() {
+      const data = await records[this.name];
+      if (!data) return;
+      this.buffer = await Tone.getContext().rawContext.decodeAudioData(data);
+      const wave = this.buffer.getChannelData(0), rate = this.buffer.sampleRate;
+      /* Браузеры по-разному добавляют тишину в начало mp3, поэтому начало каждой ноты ищем сами */
+      this.marks = Array.from({ length: this.count }, (_, i) => {
+        const from = Math.floor((GAP + i * (this.slot + GAP) - .05) * rate), to = Math.min(wave.length, from + Math.floor(.3 * rate));
+        let at = from;
+        while (at < to && Math.abs(wave[at]) < .02) at++;
+        return Math.max(0, at / rate - .003);
+      });
+    }
+    hit(target, time, midi, length, gain, bend = 1) {
+      if (!this.marks) return;
+      const i = clamp(Math.round((midi - this.low) / this.step), 0, this.count - 1);
+      const drums = this.step === 1;
+      const rate = (drums ? 1 : 2 ** ((midi - this.low - i * this.step) / 12)) * 2 ** (rand(-5, 5) / 1200) * bend;
+      const tail = this.slot / rate - .02;
+      playBuffer(this.buffer, target, time, { offset: this.marks[i], rate, gain, hold: Math.min(tail, this.ring ? Math.max(length, this.ring) : length), release: this.ring ? .25 : .05 });
+    }
+  }
+
+  /* Удар ложкой о стенку котла: несколько негармоничных призвуков, у каждого металла свои */
+  const strike = ({ freq, partials, ring, noise }) => {
+    const rate = Tone.getContext().sampleRate, n = Math.floor(rate * ring * 5);
+    const buffer = Tone.getContext().rawContext.createBuffer(1, n, rate), wave = buffer.getChannelData(0);
+    partials.forEach((p, k) => {
+      const w = 2 * Math.PI * freq * p / rate, fade = Math.exp(-1 / (rate * ring / (1 + k * .55)));
+      let level = .5 / (1 + k * .6);
+      for (let i = 0; i < n; i++) { wave[i] += Math.sin(w * i) * level; level *= fade; }
+    });
+    for (let i = 0; i < rate * .02; i++) wave[i] += rand(-1, 1) * noise * Math.exp(-i / (rate * .004));
+    return buffer;
+  };
+  /* Пузырёк воздуха: короткий тон, который быстро ползёт вверх */
+  const bubble = () => {
+    const rate = Tone.getContext().sampleRate, n = Math.floor(rate * .14);
+    const buffer = Tone.getContext().rawContext.createBuffer(1, n, rate), wave = buffer.getChannelData(0);
+    let phase = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / rate;
+      phase += 2 * Math.PI * 420 * (1 + 9 * t) / rate;
+      wave[i] = Math.sin(phase) * Math.min(1, t / .004) * Math.exp(-t / .032);
+    }
+    return buffer;
+  };
+  /* Каменное помещение: первые отражения от стен, потом хвост, который глохнет сверху вниз */
+  const stoneRoom = ({ time, damp, size }) => {
+    const rate = Tone.getContext().sampleRate, n = Math.floor(rate * time * 1.2);
+    const buffer = Tone.getContext().rawContext.createBuffer(2, n, rate);
+    for (let side = 0; side < 2; side++) {
+      const wave = buffer.getChannelData(side);
+      let low = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / rate, open = mix(1, .04, clamp(damp * 1.4 * (t / time) ** .4, 0, 1));
+        low += (rand(-1, 1) - low) * open;
+        wave[i] = low / Math.sqrt(open) * Math.exp(-6.9 * t / time) * clamp((t - .012 * size) / .03, 0, 1) * .5;
+      }
+      [11, 17, 23, 31, 41, 53].forEach((ms, k) => { wave[Math.floor((ms + side * 1.7 + rand(0, 1.5)) * size * rate / 1000)] += (k % 2 ? -1 : 1) * 1.6 / (1 + k * .5); });
+    }
+    return buffer;
+  };
+
   class Voice {
     constructor(target, level) {
       this.amp = new Tone.Gain(0).connect(target);
@@ -232,7 +371,7 @@
     }
     start() { this.a.start(); this.b.start(); }
     wave(type, pot) {
-      this.gain = this.level * WAVES[type].gain;
+      this.gain = this.level * WAVES[type].gain * db(pot.spell || 0);
       if (this.a.type !== type) { this.a.type = type; this.b.type = type; }
       this.ratio = pot.ratio;
       this.second.gain.rampTo(pot.mix, .05);
@@ -252,6 +391,13 @@
       g.linearRampToValueAtTime(peak, time + tone.attack);
       g.setTargetAtTime(peak * tone.sustain, time + tone.attack, tone.decay);
       g.setTargetAtTime(0, time + Math.max(length, tone.attack + .01), tone.release);
+    }
+    /* Колёсная лира: на сильной доле колесо дёргают, и дрон жужжит ярче */
+    buzz(time, cut, force) {
+      const f = this.filter.frequency;
+      f.cancelScheduledValues(time);
+      f.setValueAtTime(cut * (1 + force), time);
+      f.exponentialRampToValueAtTime(cut, time + .18);
     }
     hush(time) {
       this.amp.gain.cancelAndHoldAtTime(time);
@@ -286,56 +432,68 @@
     out.gate = new Tone.Gain(0).connect(out.limiter);
     out.glue = new Tone.Compressor({ threshold: -16, ratio: 2.5, attack: .02, release: .2 }).connect(out.gate);
 
-    /* Канал 1, «Мелодия»: дисторшн → вибрато → эхо → реверб */
-    out.melody = new Tone.Channel({ pan: .12 }).connect(out.glue);
-    fx.dist = new Tone.Distortion({ distortion: .7, oversample: '2x', wet: 0 });
+    /* Общая каменная комната: каждый канал посылает в неё свою долю */
+    fx.room = new Tone.Gain(.3).connect(out.glue);
+    fx.stone = new Tone.Convolver().connect(fx.room);
+    const send = (channel, amount) => channel.connect(new Tone.Gain(amount).connect(fx.stone));
+
+    /* Канал 1, «Мелодия»: завеса (фильтр) → дисторшн → вибрато → эхо */
+    out.melody = new Tone.Channel({ pan: .1 }).connect(out.glue);
+    send(out.melody, 1);
+    fx.veil = new Tone.Filter({ type: 'lowpass', frequency: 7000, rolloff: -12, Q: .5 });
+    fx.dist = new Tone.Distortion({ distortion: .5, oversample: '2x', wet: 0 });
     fx.wobble = new Tone.Vibrato({ frequency: 5, depth: 0, maxDelay: .006 });
     fx.echo = new Tone.FeedbackDelay({ delayTime: .3, maxDelay: 1.5, feedback: .3, wet: 0 });
-    fx.room = new Tone.Reverb({ decay: 3.2, preDelay: .02, wet: .1 });
-    fx.dist.chain(fx.wobble, fx.echo, fx.room, out.melody);
+    fx.veil.chain(fx.dist, fx.wobble, fx.echo, out.melody);
+    /* Лютнист сидит слева, флейтист справа */
+    fx.lead = new Tone.Panner(-.3).connect(fx.veil);
+    fx.answer = new Tone.Panner(.35).connect(fx.veil);
 
-    /* Канал 2, «Бас»: хорус → фильтр */
-    out.bass = new Tone.Channel({ pan: -.12 }).connect(out.glue);
+    /* Канал 2, «Бас»: дрон и аккорды → хорус → корпус лиры → фильтр */
+    out.bass = new Tone.Channel({ pan: -.08 }).connect(out.glue);
+    send(out.bass, .45);
     fx.chorus = new Tone.Chorus({ frequency: .6, delayTime: 4, depth: .5, wet: .3 });
-    fx.damp = new Tone.Filter({ type: 'lowpass', frequency: 1400, rolloff: -12 });
-    fx.chorus.chain(fx.damp, out.bass);
+    fx.body = new Tone.Filter({ type: 'peaking', frequency: 620, Q: 1.6, gain: 7 });
+    fx.damp = new Tone.Filter({ type: 'lowpass', frequency: 1800, rolloff: -12 });
+    fx.chorus.chain(fx.body, fx.damp, out.bass);
 
     /* Канал 3, «Барабаны»: биткраш → компрессор */
     out.drums = new Tone.Channel().connect(out.glue);
-    fx.press = new Tone.Compressor({ threshold: -18, ratio: 4, attack: .005, release: .12 }).connect(out.drums);
+    send(out.drums, .5);
+    fx.press = new Tone.Compressor({ threshold: -18, ratio: 3, attack: .012, release: .15 }).connect(out.drums);
     fx.clean = new Tone.Gain(1).connect(fx.press);
     fx.crush = new Tone.Gain(0).connect(fx.press);
     const drums = new Tone.Gain(1).connect(fx.clean);
     drums.chain(new Tone.WaveShaper((x) => Math.round(x * 5) / 5, 4096), fx.crush);
+    fx.kit = drums;
 
-    voices.melody = Array.from({ length: 6 }, () => new Voice(fx.dist, LEVEL.melody));
-    voices.bass = new Voice(fx.damp, LEVEL.bass);
-    voices.pad = Array.from({ length: 3 }, () => new Voice(fx.chorus, LEVEL.pad));
+    voices.melody = Array.from({ length: 6 }, () => new Voice(fx.veil, LEVEL.magic));
+    voices.bass = new Voice(fx.damp, LEVEL.spell);
+    voices.drone = Array.from({ length: 3 }, () => new Voice(fx.chorus, LEVEL.drone));
     voices.next = 0;
 
     const white = new Tone.Noise('white'), pink = new Tone.Noise('pink');
     voices.noise = [white, pink];
-    voices.kickAmp = new Tone.Gain(0).connect(drums);
-    voices.kick = new Tone.Oscillator(48, 'sine').connect(voices.kickAmp);
-    voices.hat = new Burst(white, 'highpass', 8000, .7, LEVEL.hat, drums);
-    voices.snap = new Burst(pink, 'bandpass', 1900, .9, LEVEL.snap + 6, drums);
-    voices.ember = new Burst(white, 'bandpass', 3000, 5, LEVEL.ember + 12, drums);
+    voices.ember = new Burst(white, 'bandpass', 3000, 5, LEVEL.ember, drums);
     voices.splash = new Burst(pink, 'lowpass', 900, 2, LEVEL.splash, out.melody);
+    voices.bubble = bubble();
+    voices.walls = {};
+    voices.rooms = {};
+    for (const [id, pot] of Object.entries(POTS)) { voices.walls[id] = strike(pot.wall); voices.rooms[id] = stoneRoom(pot.room); }
 
     applyTimbre();
     applyLevels();
-    Tone.Transport.scheduleRepeat(onStep, '16n', 0);
+    Tone.Transport.scheduleRepeat(onStep, '8t', 0);
   };
 
   const applyTimbre = () => {
     if (!voices.melody) return;
-    const pot = POTS[brew.pot], flame = FIRES[brew.fire];
+    const pot = POTS[brew.pot];
     voices.melody.forEach((v) => v.wave(brew.waves[0], pot));
     voices.bass.wave(brew.waves[1], { ratio: 1, mix: .4 });
-    voices.pad.forEach((v) => v.wave(brew.waves[1], { ratio: 1, mix: .8 }));
+    voices.drone.forEach((v) => v.wave(brew.waves[1], { ratio: 1, mix: .8 }));
     fx.chorus.wet.rampTo(pot.chorus, .1);
-    voices.hat.filter.frequency.rampTo(flame.hat, .05);
-    voices.snap.filter.frequency.rampTo(flame.snap, .05);
+    if (fx.place !== brew.pot) { fx.place = brew.pot; fx.stone.buffer = new Tone.ToneAudioBuffer(voices.rooms[brew.pot]); }
   };
   const applyLevels = () => {
     if (!out.melody) return;
@@ -354,39 +512,44 @@
     for (const d of dissolving) for (const [k, v] of Object.entries(d.herb.fx)) sum[k] += v * strength(d);
     const pot = POTS[brew.pot], flame = FIRES[brew.fire], t = stepLength;
     const crush = clamp(flame.crush + sum.crush, 0, 1);
-    fx.dist.wet.linearRampTo(clamp(pot.dist + sum.dist * .7, 0, 1), t, time);
+    fx.dist.wet.linearRampTo(clamp(pot.dist + sum.dist * .45, 0, 1), t, time);
     fx.wobble.depth.linearRampTo(clamp(sum.wobble * .45, 0, .7), t, time);
-    fx.echo.wet.linearRampTo(clamp(ECHOES[brew.echo] * .38 + sum.echo * .4, 0, .6), t, time);
+    fx.echo.wet.linearRampTo(clamp(ECHOES[brew.echo] * .32 + sum.echo * .4, 0, .55), t, time);
     fx.echo.feedback.linearRampTo(clamp(.15 + ECHOES[brew.echo] * .35 + sum.echo * .2, 0, .68), t, time);
-    fx.room.wet.linearRampTo(clamp(ECHOES[brew.echo] * .45 + sum.room * .35, 0, .7), t, time);
-    fx.damp.frequency.linearRampTo(clamp(1100 * 2 ** (sum.bright * .8 + fire.glow), 300, 6000), t, time);
+    fx.room.gain.linearRampTo(clamp(pot.wet * (.6 + ECHOES[brew.echo]) + sum.room * .45, 0, 1.1), t, time);
+    fx.damp.frequency.linearRampTo(clamp(2200 * 2 ** (sum.bright * .8 + fire.glow), 300, 6000), t, time);
     fx.crush.gain.linearRampTo(crush, t, time);
     fx.clean.gain.linearRampTo(1 - crush, t, time);
     fx.bright = 2 ** (sum.bright + fire.glow * .8);
+    fx.veil.frequency.linearRampTo(clamp(6500 * fx.bright, 1200, 15000), t, time);
   };
 
-  const pitchOf = (row, octave = POTS[brew.pot].octave) => ROOT + 12 * (Math.floor(row / 5) + octave) + MODES[brew.mode].melody[row % 5];
+  const pitchOf = (row, octave = POTS[brew.pot].octave) => ROOT + 12 * (Math.floor(row / SCALE) + octave) + MODES[brew.mode].scale[wrap(row, SCALE)];
   const chordTone = (bar, n) => {
     const m = MODES[brew.mode];
     const d = m.chords[bar % 4] + n;
-    return m.scale[d % 7] + 12 * Math.floor(d / 7);
+    return m.scale[d % SCALE] + 12 * Math.floor(d / SCALE);
   };
   const near = (semitones, low) => low + wrap(semitones + 38 - low, 12);   // та же нота не ниже low
   const nextVoice = () => voices.melody[voices.next++ % voices.melody.length];
   const potTone = () => { const p = POTS[brew.pot]; return { ...p, cut: p.cut * (fx.bright || 1) }; };
+  const grooveNow = () => { const g = GROOVES[brew.groove]; return POTS[brew.pot].meter === 2 ? g.waltz : g; };
+  /* Живой пульс: в жиге вторая восьмая запаздывает, в вальсе вторая доля чуть спешит */
+  const lilt = (beat) => (POTS[brew.pot].meter === 3 ? [0, .13, .04][beat % 3] : [0, 0, -.12, 0, 0, 0][beat % 6]);
+  const human = () => rand(0, .012);
   const draw = (time, fn) => Tone.Draw.schedule(fn, time);
 
-  /* ---------- Главный шаг: шестнадцатая ---------- */
+  /* ---------- Главный шаг: восьмая ---------- */
 
   const tempoNow = () => brew.tempo + fire.glow * TEMPO.max;
   let lastEchoTime = 0;
   function onStep(time) {
-    const pos = Math.round(Tone.Transport.getTicksAtTime(time) / (Tone.Transport.PPQ / 4));
-    const beat = pos % 16, bar = Math.floor(pos / 16);
+    const pos = Math.round(Tone.Transport.getTicksAtTime(time) / (Tone.Transport.PPQ / 3));
+    const beat = pos % BAR, bar = Math.floor(pos / BAR);
     Tone.Transport.bpm.value = tempoNow();
-    const len = 15 / Tone.Transport.bpm.value;
+    const len = 20 / Tone.Transport.bpm.value;
 
-    dissolving.forEach((d) => { d.age += 1 / 16; });
+    dissolving.forEach((d) => { d.age += 1 / BAR; });
     for (let i = dissolving.length - 1; i >= 0; i--) if (dissolving[i].age >= DISSOLVE) dissolving.splice(i, 1);
     shapeEffects(time, len);
     if (Math.abs(len * 3 - lastEchoTime) > .012) { lastEchoTime = len * 3; fx.echo.delayTime.linearRampTo(lastEchoTime, .12, time); }
@@ -396,67 +559,105 @@
       say('Кипит: зелье само меняет ноту');
     }
 
-    playMelody(pos, beat, time, len);
-    playBass(bar, beat, time, len);
-    playDrums(bar, beat, time);
+    const at = time + lilt(beat) * len;
+    playMelody(pos, beat, at, len);
+    playBass(bar, beat, at, len);
+    playDrums(bar, beat, at);
   }
 
+  /* Мрак есть только в чугуне. Ведьмин огонь, белладонна и мандрагора сгущают его: громче голоса, больше барабанов */
+  const gloom = () => (brew.pot !== 'iron' ? 0 : .35 + (brew.fire === 'witch') * .35
+    + dissolving.reduce((sum, d) => sum + (['belladonna', 'mandrake'].includes(d.herb.id) ? .45 * strength(d) : 0), 0));
+
+  /* Одна нота мелодии: инструмент сверху, волна синта под ним */
+  const sing = (time, row, length, velocity, cast = { lead: 1, answer: 0 }) => {
+    const pot = POTS[brew.pot], midi = pitchOf(row);
+    if (cast.lead) voices.live[pot.lead].hit(fx.lead, time, midi, length, velocity * cast.lead * db(LEVEL.lead));
+    if (cast.answer) voices.live[pot.answer].hit(fx.answer, time + human(), midi + pot.lift, length, velocity * cast.answer * db(LEVEL.answer));
+    if (cast.answer > .5 && gloom() > .6) voices.live.voices.hit(fx.answer, time, midi + 24, length, velocity * db(LEVEL.answer - 4));
+    nextVoice().hit(time, midi, length, velocity, potTone());
+  };
   const playMelody = (pos, beat, time, len) => {
-    const stride = 16 / brew.rate;
+    const stride = BAR / brew.rate;
     if (pos % stride) return;
     const count = brew.steps.length, i = (pos / stride) % count, s = brew.steps[i];
     draw(time, () => { view.step = i; });
     if (!s) return;
     len *= stride;
     let gap = 1;
-    while (gap * stride < 8 && gap < 4 && !brew.steps[(i + gap) % count]) gap++;
-    const accent = beat % 8 === 0 ? .95 : beat % 4 === 0 ? .82 : rand(.6, .74);
+    while (gap * stride < 9 && gap < 6 && !brew.steps[(i + gap) % count]) gap++;
+    const { meter } = POTS[brew.pot];
+    const strong = beat % (BAR / 2) === 0, accent = strong ? .95 : beat % meter === 0 ? .82 : rand(.58, .72);
+    /* Вопрос играет один, отвечает другой, каждый второй круг они играют вместе */
+    const round = Math.floor(pos / stride / count), answering = i >= count / 2;
+    const cast = round % 2 ? { lead: .85, answer: .7 } : answering ? { lead: .4, answer: 1 } : { lead: 1, answer: 0 };
+    let start = time + human();
+    /* Украшения: форшлаг перед сильной нотой, мордент на долгой */
+    if (s.split === 1 && beat % meter === 0 && Math.random() < .3) {
+      const grace = Math.min(.055, len * .3);
+      if (gap > 1 && Math.random() < .5) { sing(start, s.row, grace, accent * .7, cast); sing(start + grace, s.row + 1, grace, accent * .6, cast); start += grace * 2; }
+      else { sing(start, s.row + pick([1, 1, -1]), grace, accent * .6, cast); start += grace; }
+    }
     for (let k = 0; k < s.split; k++) {
-      const long = s.split > 1 ? len / s.split * .8 : gap * len * .85;
-      nextVoice().hit(time + k * len / s.split, pitchOf(s.row), long, accent * .8 ** k, potTone());
+      const long = s.split > 1 ? len / s.split * .85 : gap * len * .92 - (start - time);
+      sing(start + k * len / s.split, s.row, Math.max(.05, long), accent * .85 ** k, cast);
     }
     draw(time, () => { pulse.melody = 1; view.columns[i].hit = 1; });
   };
 
   const playBass = (bar, beat, time, len) => {
-    const v = +GROOVES[brew.groove].bass[beat];
+    const pot = POTS[brew.pot], v = +grooveNow().bass[beat];
     if (v) {
       const root = near(chordTone(bar, 0), 33);
       const midi = v === 6 ? near(chordTone(bar, 4), 36) : v === 7 ? root + 12 : root;
-      voices.bass.hit(time, midi, len * 2.2, v / 10, { attack: .006, decay: .2, sustain: .55, release: .06, cut: 420, env: 3 });
+      voices.live[pot.bass].hit(out.bass, time + human(), Math.max(midi, 38), len * 3, v / 10 * db(LEVEL.bass));
+      voices.bass.hit(time, midi, len * 2.2, v / 10, { attack: .01, decay: .25, sustain: .5, release: .08, cut: 420, env: 3 });
       draw(time, () => { pulse.bass = 1; });
     }
-    if (beat === 0) {
-      [0, 2, 4].forEach((n, k) => voices.pad[k].hit(time, near(chordTone(bar, n), 53), len * 15, .9, { attack: len * 3, decay: .8, sustain: .8, release: .3, cut: 1800, env: 0 }));
+    /* Аккорды: в жиге на слабую долю, в вальсе на вторую и третью. Струны перебираются, а не бьют разом */
+    const chord = pot.meter === 3 ? beat % 6 === 3 : beat % 6 === 2 || beat % 6 === 4;
+    if (chord && brew.groove !== 'sparse') {
+      [0, 2, 4].forEach((n, k) => voices.live[pot.chord].hit(fx.chorus, time + k * .016 + human(), near(chordTone(bar, n), pot.octave > 0 ? 57 : 50), len * 2, rand(.7, .95) * db(LEVEL.chord)));
     }
+    /* Дрон: ре и ля тянутся всегда, третий голос следует за аккордом */
+    if (beat === 0) {
+      const [name, ...notes] = pot.drone, long = len * BAR;
+      notes.forEach((midi) => voices.live[name].hit(fx.chorus, time, midi, long, db(LEVEL.choir) * (1 + gloom() * 1.5)));
+      [38, 45, near(chordTone(bar, 2), 50)].forEach((midi, k) => voices.drone[k].hit(time, midi + (pot.octave > 0 ? 12 : 0), long, .9, { attack: len, decay: .8, sustain: .85, release: .3, cut: 1100, env: 0 }));
+    } else if (beat % pot.meter === 0 && pot.meter === 3) voices.drone.forEach((d) => d.buzz(time, 1100, 1.6));
   };
 
   const coalAt = (beat) => {
     if (brew.coals) return brew.coals[beat];
-    const g = GROOVES[brew.groove];
+    const g = grooveNow();
     return +g.kick[beat] ? 'k' : +g.snap[beat] ? 's' : '.';
   };
+  const drum = ([name, rate, level], time, gain) => voices.live.drums.hit(fx.kit, time + human(), HIT[name], 1.2, gain * level, rate * FIRES[brew.fire].pitch);
   const playDrums = (bar, beat, time) => {
-    const g = GROOVES[brew.groove], flame = FIRES[brew.fire];
+    const g = grooveNow(), pot = POTS[brew.pot], flame = FIRES[brew.fire];
     const { parts } = channels.drums, coal = coalAt(beat);
     const hat = +g.hat[beat];
     let kick = +g.kick[beat], snap = +g.snap[beat];
-    if (brew.coals) { kick = coal === 'k' ? 8 : 0; snap = coal === 's' ? 8 : 0; }
+    if (brew.coals) { kick = coal === 'k' ? 8 : 0; snap = coal === 's' ? 7 : 0; }
     draw(time, () => { view.beat = beat; });
-    if (bar % 4 === 3 && beat > 11 && !snap && Math.random() < .45) snap = 4;   // сбивка в конце круга
+    if (bar % 4 === 3 && beat > 8 && !snap && Math.random() < .5) snap = 4;   // сбивка в конце круга
     if (kick && parts.kick) {
-      const f = voices.kick.frequency, a = voices.kickAmp.gain, v = kick / 9 * flame.level * db(LEVEL.kick);
-      f.cancelScheduledValues(time);
-      f.setValueAtTime(flame.low * flame.sweep, time);
-      f.exponentialRampToValueAtTime(flame.low, time + .07);
-      a.cancelAndHoldAtTime(time);
-      a.linearRampToValueAtTime(v, time + .002);
-      a.setTargetAtTime(0, time + .04, flame.tail);
+      drum(pot.kick, time, kick / 9 * flame.level * db(LEVEL.kick));
       draw(time, () => { pulse.drums = 1; });
     }
-    if (snap && parts.snap) { voices.snap.hit(time, snap / 9 * flame.level, .05); draw(time, () => { pulse.drums = Math.max(pulse.drums, .6); }); }
-    if (hat && parts.hat) voices.hat.hit(time, hat / 6 * flame.level, .018);
-    if (parts.snap && Math.random() < flame.crackle + fire.glow * .3) {
+    if (parts.kick && beat > 7 && gloom() > .6 && bar % 2) drum(pot.kick, time, (beat - 6) / 12 * db(LEVEL.kick));   // мрачная дробь в конце такта
+    if (snap && parts.snap) {
+      playBuffer(voices.walls[brew.pot], fx.kit, time + human(), { rate: rand(.98, 1.02) * (beat % 2 ? 1.12 : 1), gain: snap / 9 * flame.level * db(LEVEL.snap) });
+      draw(time, () => { pulse.drums = Math.max(pulse.drums, .6); });
+    }
+    if (hat && parts.hat) drum(pot.hat, time, hat / 6 * rand(.8, 1) * flame.level * db(LEVEL.hat));
+    if (parts.hat && brew.pot === 'glass' && beat === 0 && bar % 4 === 0) drum(['belltree', 1, .5], time, db(LEVEL.hat));
+    if (!parts.snap) return;
+    /* Зелье булькает, угли трещат: чем сильнее огонь, тем чаще */
+    if (Math.random() < .16 + fire.glow * .5) {
+      playBuffer(voices.bubble, fx.kit, time + rand(0, .08), { rate: rand(.6, 1.8) * (pot.octave < 0 ? .6 : pot.octave > 0 ? 1.7 : 1), gain: rand(.4, 1) * db(LEVEL.bubble) });
+    }
+    if (Math.random() < flame.crackle + fire.glow * .3) {
       voices.ember.filter.frequency.setValueAtTime(rand(1500, 5200), time);
       voices.ember.hit(time + rand(0, .04), rand(.3, 1), .006);
     }
@@ -467,10 +668,12 @@
   const start = () => {
     if (!ready) {
       ready = Tone.start().then(async () => {
+        say('Музыканты настраивают инструменты');
+        voices.live = Object.fromEntries(Object.keys(INSTRUMENTS).map((name) => [name, new Sampler(name)]));
+        await Promise.all(Object.values(voices.live).map((v) => v.load().catch(() => {})));
         buildAudio();
-        await fx.room.ready;
-        [...voices.melody, voices.bass, ...voices.pad].forEach((v) => v.start());
-        voices.kick.start();
+        say(Object.values(voices.live).every((v) => v.marks) ? '' : 'Записи инструментов не загрузились, играют только волны');
+        [...voices.melody, voices.bass, ...voices.drone].forEach((v) => v.start());
         voices.noise.forEach((n) => n.start());
         fx.chorus.start();
       }).catch((e) => { ready = null; say('Браузер не включил звук, нажми ещё раз'); throw e; });
@@ -485,22 +688,21 @@
     if (on) Tone.Transport.start(now + .03);
     else {
       Tone.Transport.pause(now);
-      [...voices.melody, voices.bass, ...voices.pad].forEach((v) => v.hush(now));
+      [...voices.melody, voices.bass, ...voices.drone].forEach((v) => v.hush(now));
     }
-    out.gate.gain.rampTo(on ? .85 : 0, on ? .05 : .3);
+    out.gate.gain.rampTo(on ? 1.2 : 0, on ? .05 : .3);
     document.body.classList.toggle('is-playing', on);
     $('play').setAttribute('aria-label', on ? 'Пауза' : 'Играть');
   };
   const ignite = () => setPlaying(true).catch(() => {});
   const preview = (row) => {
-    if (playing) nextVoice().hit(Tone.now(), pitchOf(row), .15, .6, potTone());
+    if (playing) sing(Tone.now(), row, .2, .6);
   };
   const plop = () => {
     if (!playing) return;
     const now = Tone.now();
     voices.splash.hit(now, 1, .09);
-    const row = pick([5, 6, 7]);
-    [0, 2, 4].forEach((d, i) => nextVoice().hit(now + i * .055, pitchOf(row + d), .06, .4, potTone()));
+    [7, 9, 11, 14].forEach((row, i) => sing(now + i * .05, row, .08, .4));
   };
 
   /* ==========================================================================
@@ -541,7 +743,8 @@
     remember();
     brew.pot = id;
     brew.waves = [...POTS[id].waves];
-    say({ copper: 'Медный котёл: тепло и мягко', iron: 'Чугунный котёл: низко и грязно', glass: 'Стеклянный котёл: звонко и высоко' }[id]);
+    brew.mode = POTS[id].mode;
+    say({ copper: 'Медь: таверна, лютня и флейта', iron: 'Чугун: мрачная версия, фагот и скрипка', glass: 'Стекло: вальс фей, челеста и окарина' }[id]);
     flash($('pot'), 'is-swapped');
     refresh();
   };
@@ -550,7 +753,7 @@
     remember();
     brew.fire = id;
     brew.tempo = FIRES[id].bpm;
-    say({ ember: 'Угли: медленно, барабаны глухие', flame: 'Пламя: ровный темп', witch: 'Ведьмин огонь: быстро, барабаны хрустят' }[id]);
+    say({ ember: 'Угли: медленно, барабаны глухие', flame: 'Пламя: ровный темп', witch: brew.pot === 'iron' ? 'Ведьмин огонь: чугун поёт ещё мрачнее' : 'Ведьмин огонь: быстро, барабаны хрустят' }[id]);
     flash($('fire'), 'is-swapped');
     refresh();
   };
@@ -569,7 +772,7 @@
     if (brew.rate === rate) return;
     remember();
     brew.rate = rate;
-    say({ 4: 'Ступка: крупные ноты, мелодия тянется', 8: 'Ступка: восьмые', 16: 'Ступка: мелкие ноты, мелодия бежит' }[rate]);
+    say({ 4: 'Ступка: крупные ноты, мелодия тянется', 6: 'Ступка: ноты через одну', 12: 'Ступка: мелкие ноты, мелодия бежит' }[rate]);
     refresh();
   };
   const setLength = (n) => {
@@ -581,7 +784,7 @@
       brew.steps = [...brew.steps, ...next];
     }
     brew.steps = brew.steps.slice(0, n);
-    say(`Песочные часы: ${n} ${n === 32 ? 'шага' : 'шагов'}`);
+    say(`Песочные часы: ${n} ${n === 24 ? 'шага' : 'шагов'}`);
     refresh();
   };
   const setEcho = (echo) => {
@@ -593,8 +796,8 @@
   };
   const toggleCoal = (beat) => {
     remember();
-    const coals = [...Array(16).keys()].map(coalAt);
-    coals[beat] = coals[beat] === '.' ? (beat % 8 === 4 ? 's' : 'k') : '.';
+    const coals = [...Array(BAR).keys()].map(coalAt);
+    coals[beat] = coals[beat] === '.' ? (beat % 6 === 3 ? 's' : 'k') : '.';
     brew.coals = coals.join('');
     say(coals[beat] === '.' ? 'Уголь погас, здесь тишина' : 'Уголь разгорелся, здесь удар');
     refresh();
@@ -616,7 +819,7 @@
     remember();
     leaveTrace();
     brew.steps = freshTune();
-    brew.mode = pick(MODE_ORDER);
+    brew.mode = pick({ copper: ['neutral', 'neutral', 'bright', 'dusk'], iron: ['dark', 'dark', 'dusk'], glass: ['bright', 'bright', 'neutral'] }[brew.pot]);
     brew.groove = pick(['steady', 'sparse', 'rolling']);
     brew.coals = null;
     dissolving.length = 0;
@@ -677,7 +880,7 @@
     el.flashTimer = setTimeout(() => el.classList.remove(name), ms);
   };
 
-  /* Шестнадцать шагов стоят через 44 точки, на тех же вертикалях, что и угли */
+  /* Шаги стоят на тех же вертикалях, что и двенадцать углей */
   const TOP = 100, LOW = 322, REST = 344;
   const columnX = (i, count = brew.steps.length) => (i + .5) * 704 / count;
   const rowY = (row) => LOW - row * (LOW - TOP) / (ROWS - 1);
@@ -686,7 +889,7 @@
     row: clamp(Math.round((LOW - y) / (LOW - TOP) * (ROWS - 1)), 0, ROWS - 1),
   });
 
-  for (let i = 0; i < 32; i++) {
+  for (let i = 0; i < Math.max(...LENGTHS); i++) {
     const trace = svg('g', { class: 'trace' }, $('traces'));
     svg('circle', { r: 16.5 }, trace);
     const g = svg('g', { class: 'bubble' }, $('bubbles'));
@@ -697,8 +900,8 @@
       shine: svg('path', { d: 'M-10-2c0-4 3-7 6-8' }, g),
     });
   }
-  for (let i = 0; i < 16; i++) {
-    const g = svg('g', { class: 'coal', transform: `translate(${22 + i * 44} 877)` }, $('coals'));
+  for (let i = 0; i < BAR; i++) {
+    const g = svg('g', { class: 'coal', transform: `translate(${columnX(i, BAR)} 877)` }, $('coals'));
     svg('circle', { r: 6.5 }, g);
     svg('circle', { class: 'coal__hit', r: 21 }, g);
     g.addEventListener('click', () => toggleCoal(i));
@@ -714,7 +917,7 @@
       if (s) c.trace.setAttribute('transform', `translate(${columnX(i)} ${rowY(s.row)}) scale(${bubbleScale()})`);
     });
   };
-  const bubbleScale = () => (brew.steps.length === 32 ? .6 : brew.steps.length === 8 ? 1.2 : 1);
+  const bubbleScale = () => ({ 6: 1.2, 12: 1, 24: .78 }[brew.steps.length]);
 
   const splash = () => {
     if (CALM.matches) return;
