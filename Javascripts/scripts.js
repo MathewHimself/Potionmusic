@@ -127,6 +127,20 @@
       card: { row: '0 4! 1 3! 4 1! . 7!', props: ['Часть нот меняется наугад', 'Барабаны тоже'], note: 'Не трава, но сам прилетел.' } },
   ];
 
+  /* Реакции: две травы, которые растворяются вместе, дают то, чего нет ни у одной из них.
+     Порядок не важен. Каждая трава сочетается с двумя другими, сам звук реакций в react, playMelody и playDrums */
+  const REACTIONS = [
+    { id: 'dance',  pair: ['mushroom', 'firefly'],    name: 'Хоровод',          color: '#ffb02e', say: 'Мелодия каждый такт играет по-новому' },
+    { id: 'sparks', pair: ['firefly', 'mint'],        name: 'Северное сияние',  color: '#4fe0b5', say: 'За каждой нотой летят искры' },
+    { id: 'dream',  pair: ['mint', 'belladonna'],     name: 'Лунный сон',       color: '#8fb4ff', say: 'Мелодия засыпает: вдвое медленнее' },
+    { id: 'choir',  pair: ['belladonna', 'mandrake'], name: 'Подземный хор',    color: '#b07cff', say: 'Мелодии подпевают голоса' },
+    { id: 'stomp',  pair: ['mandrake', 'nettle'],     name: 'Топот тролля',     color: '#e06a2c', say: 'Барабан топает на каждую долю' },
+    { id: 'swarm',  pair: ['nettle', 'stjohn'],       name: 'Шмелиный рой',     color: '#ffd23e', say: 'Каждая нота дробится на три' },
+    { id: 'duet',   pair: ['stjohn', 'dandelion'],    name: 'Солнечный дуэт',   color: '#ffe680', say: 'Мелодия поёт на два голоса' },
+    { id: 'seeds',  pair: ['dandelion', 'fern'],      name: 'Полёт семян',      color: '#c8f078', say: 'Из каждой ноты вырастает арпеджио' },
+    { id: 'canon',  pair: ['fern', 'mushroom'],       name: 'Лесное эхо',       color: '#7fd06a', say: 'Мелодия догоняет сама себя' },
+  ];
+
   /* Мелодия, с которой всё начинается: высота ноты a–o, точка = пауза, цифра после ноты = дробление */
   const START = { tune: 'h.llmlkjij..i.kmlkjigh..', mode: 'neutral', groove: 'steady', pot: 'copper', fire: 1, waves: ['triangle', 'sawtooth'], echo: 1, rate: 12 };
 
@@ -169,6 +183,9 @@
   let brew = brewFrom(START);
   const history = [];
   const dissolving = [];                 // { herb, age (в тактах) }
+  let brewed = null;                     // реакция, которая идёт сейчас: { reaction, age }
+  const reacts = (id) => !!brewed && brewed.reaction.id === id;
+  const reactionOf = (a, b) => REACTIONS.find(({ pair }) => pair.includes(a.id) && pair.includes(b.id));
   const fire = { tempo: FIRES[START.fire].bpm, glow: FIRES[START.fire].heat, at: 0 };   // темп и жар плавно догоняют ступень огня
   const channels = {
     melody: { name: 'Мелодия', level: .7, muted: false },
@@ -534,6 +551,7 @@
     fx.veil.frequency.linearRampTo(clamp(6500 * fx.bright, 1200, 15000), t, time);
   };
 
+  const view = { spin: { from: 0, way: 1 } };
   const pitchOf = (row, octave = POTS[brew.pot].octave) => ROOT + 12 * (Math.floor(row / SCALE) + octave) + MODES[brew.mode].scale[wrap(row, SCALE)];
   const chordTone = (bar, n) => {
     const m = MODES[brew.mode];
@@ -568,6 +586,7 @@
 
     dissolving.forEach((d) => { d.age += 1 / BAR; });
     for (let i = dissolving.length - 1; i >= 0; i--) if (dissolving[i].age >= DISSOLVE) dissolving.splice(i, 1);
+    if (brewed && (brewed.age += 1 / BAR) >= DISSOLVE) brewed = null;
     shapeEffects(time, len);
     if (Math.abs(len * 3 - lastEchoTime) > .012) { lastEchoTime = len * 3; fx.echo.delayTime.linearRampTo(lastEchoTime, .12, time); }
 
@@ -591,10 +610,29 @@
     if (cast.answer > .5 && gloom() > .6) voices.live.voices.hit(fx.answer, time, midi + 24, length, velocity * db(LEVEL.answer - 4));
     nextVoice().hit(time, midi, length, velocity, potTone());
   };
+  const live = (name, target, time, midi, length, gain) => voices.live[name].hit(target, time, midi, length, gain);
+  /* Что добавляет к одной ноте реакция трав */
+  const echoReaction = (time, row, len, accent) => {
+    const { lead, answer, lift } = POTS[brew.pot], quiet = accent * db(-6);
+    if (reacts('sparks')) [7, 9, 14].forEach((up, k) => live('celesta', fx.answer, time + (k + 1) * len / 3, pitchOf(row + up), .6, quiet * .75 ** k));
+    if (reacts('choir')) live('voices', fx.chorus, time, near(pitchOf(row) - 38, 50), len * 2.5, quiet * 1.2);
+    if (reacts('duet')) live(answer, fx.answer, time + human(), pitchOf(row + 2) + lift, len * 1.6, quiet * 1.5);
+    if (reacts('seeds')) [2, 4, 7].forEach((up, k) => live(k % 2 ? lead : 'harp', k % 2 ? fx.lead : fx.answer, time + (k + 1) * len / 4, pitchOf(row + up), len, quiet * (1 - k * .15)));
+  };
   const playMelody = (pos, beat, time, len) => {
-    const stride = BAR / brew.rate;
+    const stride = BAR / brew.rate * (reacts('dream') ? 2 : 1);      // лунный сон растягивает мелодию вдвое
     if (pos % stride) return;
-    const count = brew.steps.length, i = (pos / stride) % count, s = brew.steps[i];
+    const count = brew.steps.length;
+    let i = (pos / stride) % count;
+    if (reacts('dance')) {                                          // хоровод каждый такт начинает с другого места и может пойти назад
+      if (beat === 0) view.spin = { from: Math.floor(rand(0, count / 3)) * 3, way: pick([1, 1, -1]) };
+      i = wrap(view.spin.from + view.spin.way * i, count);
+    }
+    if (reacts('canon')) {                                          // эхо повторяет мелодию на полтакта позже
+      const late = brew.steps[wrap(i - Math.max(1, Math.round(6 / stride)), count)];
+      if (late) live(POTS[brew.pot].answer, fx.answer, time + human(), pitchOf(late.row) + POTS[brew.pot].lift, len * stride * 1.3, .6 * db(LEVEL.answer));
+    }
+    const s = brew.steps[i];
     if (!s) return;
     len *= stride;
     let gap = 1;
@@ -612,9 +650,11 @@
       if (gap > 1 && Math.random() < .5) { sing(start, s.row, grace, accent * .7, cast); sing(start + grace, s.row + 1, grace, accent * .6, cast); start += grace * 2; }
       else { sing(start, s.row + pick([1, 1, -1]), grace, accent * .6, cast); start += grace; }
     }
-    for (let k = 0; k < s.split; k++) {
-      const long = s.split > 1 ? len / s.split * .85 : gap * len * .92 - (start - time);
-      sing(start + k * len / s.split, s.row, Math.max(.05, long), accent * .85 ** k, cast);
+    const split = reacts('swarm') ? 3 : s.split;
+    echoReaction(start, s.row, len, accent);
+    for (let k = 0; k < split; k++) {
+      const long = split > 1 ? len / split * .85 : gap * len * .92 - (start - time);
+      sing(start + k * len / split, s.row, Math.max(.05, long), accent * .85 ** k, cast);
     }
   };
 
@@ -651,6 +691,10 @@
     const hat = +g.hat[beat];
     let kick = +g.kick[beat], snap = +g.snap[beat];
     if (brew.coals) { kick = coal === 'k' ? 8 : 0; snap = coal === 's' ? 7 : 0; }
+    if (reacts('stomp') && beat % 3 === 0) {                        // тролль топает и рычит вполголоса
+      voices.live.drums.hit(fx.kit, time, HIT.taiko, 1.2, (beat % 6 ? .7 : 1) * db(LEVEL.kick), .75);
+      voices.live.drums.hit(fx.kit, time + human(), HIT.conga, 1, .5 * db(LEVEL.kick), .6);
+    }
     draw(time, () => { stones.forEach((el, i) => el.classList.toggle('is-now', playing && i === beat)); });
     if (bar % 4 === 3 && beat > 8 && !snap && Math.random() < .5) snap = 4;   // сбивка в конце круга
     if (kick) {
@@ -744,6 +788,7 @@
       brew.groove = herb.groove === 'random' ? pick(Object.keys(GROOVES).filter((g) => g !== brew.groove)) : herb.groove;
       brew.coals = null;
     }
+    const partner = [...dissolving].reverse().find((d) => reactionOf(d.herb, herb));
     const same = dissolving.findIndex((d) => d.herb === herb);
     if (same >= 0) dissolving.splice(same, 1);
     dissolving.push({ herb, age: 0 });
@@ -752,8 +797,21 @@
     plop();
     steam.puff(.6);
     spray('', 743, 415, 14, [-210, 210], [-460, -230]);
+    if (partner) react(partner.herb, herb);
     refresh();
   };
+  /* Две травы встретились в котле: они всплывают, кружатся и сливаются в реакцию */
+  const react = (first, second) => {
+    const reaction = reactionOf(first, second);
+    brewed = { reaction, age: 0, herbs: [first, second] };
+    say(`${reaction.name}: ${first.name} и ${second.name}. ${reaction.say}`);
+    merge(brewed);
+    steam.puff(1);
+    if (!playing) return;
+    const now = Tone.now();
+    [0, 2, 4, 7, 9, 11, 14].forEach((row, k) => live(k % 2 ? 'harp' : 'celesta', fx.answer, now + .1 + k * .13, pitchOf(row, 1), 1, db(-9)));
+  };
+
   const toss = (herb, from) => {
     ignite();
     fly(herb, from).then(() => stirIn(herb));
@@ -870,6 +928,7 @@
     brew.groove = pick(['steady', 'sparse', 'rolling']);
     brew.coals = null;
     dissolving.length = 0;
+    brewed = null;
     say('Новая основа: в котле другая мелодия');
     refresh();
   };
@@ -885,7 +944,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 9;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 10;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -983,10 +1042,22 @@
     });
   };
   const HERB_ART = (art, { row }) => {
-    svg('path', { class: 'card__rule', d: 'M24 54h274M24 330h274' }, art);
+    svg('path', { class: 'card__rule', d: 'M24 54h274M24 330h274M24 424h274' }, art);
     svg('path', { class: 'card__dash', d: 'M38 186h84M196 186h84' }, art);
     drawRope(art, 24, 64, BEFORE, 'is-before');
     drawRope(art, 24, 212, row, '');
+  };
+  /* Внизу плашки травы: с кем она вступает в реакцию */
+  const addFriends = (el, id) => {
+    make('p', 'card__with', el, 'Сочетается с');
+    const list = make('ul', 'card__friends', el);
+    for (const { pair, name } of REACTIONS.filter((x) => x.pair.includes(id))) {
+      const friend = HERBS.find((h) => h.id === pair.find((x) => x !== id));
+      const li = make('li', '', list);
+      picture(`herb-${friend.id}`, li);
+      const text = make('p', '', li, friend.name);
+      make('small', '', text, name);
+    }
   };
   const POT_ART = (art, { row }, id) => {
     svg('path', { class: 'card__rule', d: 'M24 52h276M24 310h276' }, art);
@@ -1012,6 +1083,7 @@
     const props = make('ul', 'card__props', el);
     card.props.forEach((text) => make('li', '', props, text));
     make('p', 'card__note', el, card.note);
+    if (art === HERB_ART) addFriends(el, id);
     cell.classList.add('is-shown');
     shown = { card: el, cell };
   };
@@ -1084,22 +1156,64 @@
   const RING = 2 * Math.PI * 30;
   let badges = '';
   const drawDissolving = () => {
-    const list = dissolving.slice(-4);
-    const key = list.map((d) => d.herb.id).join();
+    /* Пара, которая вступила в реакцию, лежит в одном кружке. Рядом помещаются две последние порции */
+    const single = dissolving.filter((d) => !brewed || !brewed.herbs.includes(d.herb)).map((d) => ({ herbs: [d.herb], age: d.age, from: d }));
+    const list = [...single, ...(brewed ? [{ herbs: brewed.herbs, age: brewed.age, color: brewed.reaction.color }] : [])].slice(-2);
+    const key = list.map((d) => d.herbs.map((h) => h.id).join('+')).join();
     if (key !== badges) {
       badges = key;
       $('dissolving').replaceChildren(...list.map((d) => {
-        const badge = make('div', 'badge');
+        const badge = make('div', d.herbs.length > 1 ? 'badge badge--pair' : 'badge');
+        if (d.color) badge.style.setProperty('--amber', d.color);
         const ring = svg('svg', { viewBox: '0 0 72 72' }, badge);
         svg('circle', { class: 'badge__edge', cx: 36, cy: 36, r: 30 }, ring);
         svg('circle', { cx: 36, cy: 36, r: 30 }, ring);
         svg('circle', { class: 'badge__left', cx: 36, cy: 36, r: 30, transform: 'rotate(-90 36 36)', 'stroke-dasharray': RING }, ring);
-        picture(`herb-${d.herb.id}`, badge);
+        d.herbs.forEach((h) => picture(`herb-${h.id}`, badge));
         return badge;
       }));
+      markFriends();
     }
     [...$('dissolving').children].forEach((el, i) => el.querySelector('.badge__left').setAttribute('stroke-dashoffset', RING * clamp(list[i].age / DISSOLVE, 0, 1)));
+    const root = document.documentElement;
+    if (root.dataset.reaction !== (brewed ? brewed.reaction.id : '')) {
+      root.dataset.reaction = brewed ? brewed.reaction.id : '';
+      if (brewed) root.style.setProperty('--react', brewed.reaction.color);
+    }
   };
+  /* Пока трава растворяется, в меню подсвечены те, с кем она вступит в реакцию */
+  const markFriends = () => {
+    const inside = dissolving.map((d) => d.herb);
+    for (const h of HERBS) document.querySelector(`[data-id="${h.id}"]`).classList.toggle('is-friend', !inside.includes(h) && inside.some((x) => reactionOf(x, h)));
+  };
+  /* Травы всплывают из котла, кружатся друг вокруг друга всё быстрее и сливаются во вспышке */
+  const merge = ({ reaction, herbs }) => {
+    const center = onScreen(743, 300), start = onScreen(743, 410), em = $('scene').offsetWidth / 90;
+    const flights = CALM.matches ? [] : herbs.map((herb, k) => {
+      const ghost = ghostOf(`herb-${herb.id}`, 'ghost ghost--merge');
+      const frames = Array.from({ length: 33 }, (_, n) => {
+        const t = n / 32, angle = k * Math.PI + t ** 1.7 * Math.PI * 5, far = 7.5 * em * Math.sin(Math.PI * Math.min(1, t * .62 + .38)) * (t < .2 ? t / .2 : 1);
+        const x = center.x + Math.cos(angle) * far, y = mix(start.y, center.y, easeOut(Math.min(1, t * 2.2))) + Math.sin(angle) * far * .38;
+        return { transform: `translate(${x}px, ${y}px) rotate(${Math.sin(angle) * 25}deg) scale(${mix(.5, .95, Math.min(1, t * 3)) * (.86 + .14 * Math.sin(angle)) * (t > .9 ? 1 - (t - .9) * 5 : 1)})`, zIndex: Math.sin(angle) > 0 ? 9 : 8 };
+      });
+      return ghost.animate(frames, { duration: 1300, fill: 'forwards' }).finished.catch(() => {}).then(() => ghost.remove());
+    });
+    Promise.all(flights).then(() => {
+      const scroll = $('reaction');
+      $('burst').style.setProperty('--react', reaction.color);
+      flash($('burst'), 'is-lit', 900);
+      spray('drop--react', 743, 300, 26, [-330, 330], [-420, 120]);
+      scroll.replaceChildren();
+      picture(`herb-${herbs[0].id}`, scroll);
+      const text = make('p', '', scroll);
+      make('b', '', text, reaction.name);
+      make('span', '', text, reaction.say);
+      picture(`herb-${herbs[1].id}`, scroll);
+      flash(scroll, 'is-shown', 4200);
+    });
+  };
+
+
 
   /* ---------- Пар ----------
      Объёмный шум поднимается от зелья, закручивается сам в себя и тает. Свет падает сверху слева,
@@ -1168,7 +1282,7 @@
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const u = Object.fromEntries(['size', 'rise', 'time', 'dense', 'lid', 'puff', 'tint'].map((name) => [name, gl.getUniformLocation(program, name)]));
-    const now = { rise: 0, time: 20, dense: .3, lid: 1, puff: 0, heat: 0, tint: [1, 1, 1] };
+    const now = { rise: 0, time: 20, dense: .3, lid: 1, puff: 0, heat: 0, tint: [1, 1, 1], lag: .016, sharp: 1 };
     let still = '';
     return {
       puff(force) { now.puff = Math.min(1, now.puff + force); },
@@ -1181,8 +1295,10 @@
         now.rise += dt * (.34 + now.heat * .5 + now.puff * .5);
         now.time += dt * (1 + now.heat);
         now.tint = now.tint.map((v, i) => v + (POTS[brew.pot].steam[i] - v) * k);
-        /* пар мягкий, поэтому половины точек экрана хватает */
-        const w = Math.round(Math.min(480, canvas.offsetWidth * .6)), h = Math.round(w * 31 / 45);
+        /* пар мягкий, поэтому половины точек экрана хватает, а на медленном устройстве четверти */
+        now.lag += (dt - now.lag) * .02;
+        if (now.lag > .028 && now.sharp > .3) { now.sharp *= .75; now.lag = .016; }
+        const w = Math.round(Math.min(480, canvas.offsetWidth * .6) * now.sharp), h = Math.round(w * 31 / 45);
         if (CALM.matches) {                                                     // без движения: один спокойный кадр
           const state = [w, open, brew.pot, brew.fire].join();
           if (state === still) return;
@@ -1385,7 +1501,7 @@
     picture(`herb-${herb.id}`, cell);
     cell.dataset.id = herb.id;
     cell.setAttribute('aria-label', `${herb.name}. ${herb.card.props.join('. ')}`);
-    withCard(cell, $('herbs'), { name: herb.name, card: herb.card, pic: `herb-${herb.id}`, className: `card--herb card--${Math.floor(k / 3)}`, height: 440, draw: HERB_ART });
+    withCard(cell, $('herbs'), { name: herb.name, card: herb.card, pic: `herb-${herb.id}`, className: `card--herb card--${Math.floor(k / 3)}`, height: 505, id: herb.id, draw: HERB_ART });
     draggable(cell, {
       art: () => `herb-${herb.id}`, lift: hideCard,
       drop: (point, done) => {

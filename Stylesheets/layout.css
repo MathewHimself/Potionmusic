@@ -121,6 +121,27 @@ svg { display: block; }
 .ghost--stone { width: 3.6rem; height: 3.1rem; margin: -1.55rem 0 0 -1.8rem; object-fit: contain; }
 .ghost--log { width: 11rem; height: auto; margin: -4rem 0 0 -5.500rem; }
 
+.reaction { position: absolute; pointer-events: none; }
+
+/* ---------- Реакция трав ---------- */
+
+.burst { left: 46.44em; top: 18.75em; width: 0; height: 0; pointer-events: none; }
+.burst::before, .burst::after { content: ""; position: absolute; left: -7em; top: -7em; width: 14em; height: 14em; border-radius: 50%; opacity: 0; }
+.burst::before { background: radial-gradient(closest-side, #fff, var(--react, #fff) 35%, transparent); }
+.burst::after { border: .35em solid var(--react, #fff); }
+/* Пока реакция идёт, над котлом стоит её свет */
+.pot::before { content: ""; position: absolute; left: 6%; top: -32%; width: 88%; height: 62%; border-radius: 50%; background: radial-gradient(closest-side, var(--react, transparent), transparent); opacity: 0; mix-blend-mode: hard-light; }
+:root:not([data-reaction=""])[data-reaction] .pot::before { opacity: .7; }
+.drop--react { fill: var(--react); }
+.ghost--merge { width: 6.5rem; height: 6.5rem; margin: -3.25rem 0 0 -3.25rem; }
+
+.reaction { left: 50%; top: 15.4rem; z-index: 5; display: flex; align-items: center; gap: .6rem; margin-left: 1.44rem; padding: .7rem 1.4rem .8rem; text-align: center; white-space: nowrap; transform: translateX(-50%); visibility: hidden; }
+.reaction.is-shown { visibility: visible; }
+.reaction::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("../images/ribbon.svg") center / 100% 100% no-repeat; filter: drop-shadow(0 .25em .25em rgb(30 16 8 / .35)); }
+.reaction img { width: 3.6rem; height: 3.6rem; object-fit: contain; }
+.reaction b { display: block; font: 700 1.75rem/1.15 var(--title); }
+.reaction span { display: block; font: italic 500 1.0625rem/1.3 var(--text); color: var(--note); }
+
 /* ---------- Пергаменты ---------- */
 
 .sheet { position: absolute; z-index: 4; font-size: 1rem; }
@@ -142,6 +163,8 @@ svg { display: block; }
 .cell { position: relative; display: block; width: 5.75em; height: 5.75em; background: url("../images/cell.svg") center / 100% 100% no-repeat; touch-action: none; }
 .cell img { position: absolute; inset: 0; margin: auto; width: 80%; height: 80%; object-fit: contain; pointer-events: none; }
 .cell.is-shown, .is-wide .is-picked .cell { background-image: url("../images/cell-on.svg"); }
+.cell.is-friend::after { content: ""; position: absolute; inset: 0; background: url("../images/cell-on.svg") center / 100% 100% no-repeat; z-index: -1; }
+.cell { z-index: 0; }
 .cell.is-held img { opacity: .35; }
 .pots .cell span { position: absolute; left: -1em; right: -1em; top: 100%; line-height: 1.3; margin-top: .3em; text-align: center; }
 /* Сургучная печать на выбранном котле */
@@ -163,9 +186,15 @@ svg { display: block; }
 .card__props li { display: flex; align-items: center; line-height: 1.4; white-space: nowrap; font-size: 1.0625em; }
 .card__props li::before { content: ""; width: .4em; height: .4em; margin: 0 .75em 0 .1em; background: var(--seal); rotate: 45deg; }
 .card__note { position: absolute; left: 1.68em; right: .5em; font: italic 500 .96875em/1.29 var(--text); color: var(--note); white-space: nowrap; }
-.card--herb { height: 27.5em; --sheet: url("../images/card-herb.svg"); }
+.card--herb { height: 31.56em; --sheet: url("../images/card-herb.svg"); }
 .card--herb .card__pic { left: 7.94em; top: 9.375em; width: 4.125em; height: 4.125em; }
 .card--herb .card__props { top: 21.1em; }
+.card__with { position: absolute; left: 1.8em; top: 29.8em; font: italic 500 .9em/1 var(--text); color: var(--note); }
+.card__friends { position: absolute; left: 1.3em; right: 1em; top: 27.95em; display: flex; }
+.card__friends li { flex: 1; display: flex; align-items: center; gap: .35em; white-space: nowrap; }
+.card__friends img { width: 2.9em; height: 2.9em; }
+.card__friends p { line-height: 1.1; font-size: .97em; }
+.card__friends small { display: block; font: italic 500 .86em/1.2 var(--text); color: var(--seal); }
 .card--herb .card__note { top: 25.5em; }
 .card--0 { top: 10.875em; }
 .card--1 { top: 17.375em; }
@@ -195,5 +224,8 @@ svg { display: block; }
 .badge { position: relative; width: 4.475em; height: 4.475em; }
 .badge img { position: absolute; inset: 0; margin: auto; width: 58%; height: 58%; }
 .badge circle { fill: none; stroke-width: 7; stroke: var(--leather); }
+.badge--pair img { inset: auto; width: 42%; height: 42%; }
+.badge--pair img:nth-of-type(1) { left: 12%; top: 18%; }
+.badge--pair img:nth-of-type(2) { right: 12%; bottom: 16%; }
 .badge .badge__edge { fill: #ebd7ac; stroke: #2a170c; stroke-width: 11; }
 .badge .badge__left { stroke: var(--amber); }

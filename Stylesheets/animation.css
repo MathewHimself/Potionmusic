@@ -24,6 +24,16 @@
 .card { animation: unroll .16s ease-out; }
 .badge { animation: pop .3s cubic-bezier(.2, 1.4, .5, 1); }
 
+.burst.is-lit::before { animation: glow .8s ease-out; }
+.burst.is-lit::after { animation: ring .8s ease-out; }
+.pot::before { transition: opacity .8s; }
+.reaction.is-shown { animation: scroll 4.2s ease-out both; }
+.cell.is-friend::after { animation: breathe 1.3s infinite ease-in-out alternate; }
+
+@keyframes glow { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: .95; } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes ring { 0% { opacity: 1; transform: scale(.15); } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes scroll { 0% { opacity: 0; transform: translateX(-50%) scaleX(.2); } 8% { opacity: 1; transform: translateX(-50%) scaleX(1.04); } 11%, 90% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translate(-50%, -.8rem); } }
+@keyframes breathe { from { opacity: .15; } }
 @keyframes nudge { 25% { transform: translateX(-.4em); } 60% { transform: translateX(.3em); } }
 @keyframes rattle {
   0%, 22%, 100% { transform: none; }

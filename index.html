@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F3E8BE">
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="Stylesheets/style.css?v=9">
+  <link rel="stylesheet" href="Stylesheets/style.css?v=10">
 </head>
 <body>
   <main class="glade">
@@ -40,8 +40,12 @@
       <button class="lid" id="lid" type="button"><img alt=""></button>
       <div class="stones" id="stones" role="group" aria-label="Камни у костра: рисунок барабанов"></div>
 
+      <i class="burst" id="burst"></i>
       <svg class="drops" id="drops" viewBox="0 0 1440 900" aria-hidden="true"></svg>
     </section>
+
+    <!-- Свиток с названием реакции -->
+    <div class="reaction" id="reaction" aria-hidden="true"></div>
 
     <p class="message is-shown" id="message" role="status">Сдвинь крышку с котла, и зелье зазвучит</p>
 
@@ -63,6 +67,6 @@
   </main>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-  <script src="Javascripts/scripts.js?v=9"></script>
+  <script src="Javascripts/scripts.js?v=10"></script>
 </body>
 </html>
