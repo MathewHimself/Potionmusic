@@ -53,10 +53,11 @@
   const HIT = { taiko: 0, frame: 1, conga: 2, tambourine: 3, triangle: 4, belltree: 5, shaker: 6, rim: 7 };
 
   /* Котёл это свой мир: кто играет, в каком ладу, что за танец, как звенит стенка и какое вокруг помещение.
+     steam: каким светом зелье подкрашивает пар у поверхности.
      lead задаёт вопрос, answer отвечает. Волны синтов звучат под ними слоем чар: огибающая от attack до mix, громкость spell */
   const POTS = {
     copper: {
-      name: 'Медь', mode: 'neutral', waves: ['triangle', 'sawtooth'], octave: 0, meter: 3,
+      name: 'Медь', mode: 'neutral', steam: [1, .84, .7], waves: ['triangle', 'sawtooth'], octave: 0, meter: 3,
       card: { row: '0 2 1 . 4 3 . 5', props: ['Лютня и флейта', 'Весёлая жига, как в таверне'], note: 'Пахнет элем и жареным луком.' },
       lead: 'lute', answer: 'recorder', lift: 12, bass: 'pizz', chord: 'lute', drone: ['bagpipe', 50, 57],
       kick: ['frame', .82, 1], hat: ['tambourine', 1, 1], wall: { freq: 540, partials: [1, 1.52, 2.41, 2.93, 3.76, 4.9], ring: .3, noise: .25 },
@@ -64,7 +65,7 @@
       attack: .012, decay: .22, sustain: .3, release: .09, cut: 2600, env: 1.6, ratio: 1, mix: .5, spell: -6,
     },
     iron: {
-      name: 'Чугун', mode: 'dark', waves: ['sawtooth', 'square'], octave: -1, meter: 3,
+      name: 'Чугун', mode: 'dark', steam: [.8, .9, .66], waves: ['sawtooth', 'square'], octave: -1, meter: 3,
       card: { row: '-4 -2 -3 . 0 -1 . 1', props: ['Фагот и скрипка, ноты ниже', 'Тяжёлая жига, всё мрачнеет'], note: 'Помнит всё, что в нём варили.' },
       lead: 'bassoon', answer: 'fiddle', lift: 12, bass: 'pizz', chord: 'pizz', drone: ['voices', 50, 57],
       kick: ['taiko', .8, 1.15], hat: ['shaker', .8, .9], wall: { freq: 196, partials: [1, 1.36, 2.09, 2.74, 3.9, 5.3], ring: .13, noise: .6 },
@@ -72,7 +73,7 @@
       attack: .02, decay: .16, sustain: .3, release: .06, cut: 700, env: 3, ratio: .5, mix: .6, spell: 2,
     },
     glass: {
-      name: 'Стекло', mode: 'bright', waves: ['sine', 'sine'], octave: 1, meter: 2,
+      name: 'Стекло', mode: 'bright', steam: [.87, .83, 1], waves: ['sine', 'sine'], octave: 1, meter: 2,
       card: { row: '4 6 5 . 8 7 . 9', props: ['Челеста и окарина, ноты выше', 'Лёгкий вальс, как у фей'], note: 'Ложкой не стучать.' },
       lead: 'celesta', answer: 'ocarina', lift: 0, bass: 'harp', chord: 'harp', drone: ['voices', 62, 69],
       kick: ['frame', 1.1, .5], hat: ['triangle', 1.2, .5], wall: { freq: 1480, partials: [1, 2.32, 4.25, 6.63], ring: .55, noise: .06 },
@@ -699,6 +700,7 @@
     const lid = $('lid'), from = getComputedStyle(lid).transform;
     open = !on;
     document.body.classList.toggle('is-open', open);
+    if (open) steam.puff(.9);
     if (!lid.held) landLid(from, 'translate(-7em, -6em) rotate(-20deg)');
     $('lid').setAttribute('aria-label', open ? 'Крышка: накрыть котёл, пауза' : 'Крышка: сдвинуть с котла, зелье зазвучит');
     $('lid').title = open ? 'Перетащи на котёл: пауза (Enter)' : 'Стащи с котла: играть (Enter)';
@@ -748,6 +750,7 @@
     if (dissolving.length > 5) dissolving.shift();
     say(`${herb.name}. ${herb.card.props.join('. ')}`);
     plop();
+    steam.puff(.6);
     spray('', 743, 415, 14, [-210, 210], [-460, -230]);
     refresh();
   };
@@ -857,6 +860,7 @@
     if (keep) remember();
     brew.steps = rotate(brew.steps, way);
     dissolving.forEach((d) => { d.age += .5; });
+    steam.puff(.3);
     say(way > 0 ? 'Ложка: мелодия сдвинулась вперёд' : 'Ложка: мелодия сдвинулась назад');
   };
   const pourOut = () => {
@@ -881,7 +885,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 8;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 9;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1097,6 +1101,103 @@
     [...$('dissolving').children].forEach((el, i) => el.querySelector('.badge__left').setAttribute('stroke-dashoffset', RING * clamp(list[i].age / DISSOLVE, 0, 1)));
   };
 
+  /* ---------- Пар ----------
+     Объёмный шум поднимается от зелья, закручивается сам в себя и тает. Свет падает сверху слева,
+     поэтому у клубов есть светлая и теневая сторона, и белый пар виден на светлом лесу */
+
+  const STEAM = `
+    precision highp float;
+    uniform vec2 size;
+    uniform float rise, time, dense, lid, puff;
+    uniform vec3 tint;
+    float hash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+    vec3 dir(vec3 p) { return vec3(hash(p), hash(p + 17.3), hash(p + 41.7)) * 2. - 1.; }
+    float noise(vec3 p) {
+      vec3 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6. - 15.) + 10.);
+      vec2 o = vec2(0, 1);
+      return mix(
+        mix(mix(dot(dir(i), f), dot(dir(i + o.yxx), f - o.yxx), u.x), mix(dot(dir(i + o.xyx), f - o.xyx), dot(dir(i + o.yyx), f - o.yyx), u.x), u.y),
+        mix(mix(dot(dir(i + o.xxy), f - o.xxy), dot(dir(i + o.yxy), f - o.yxy), u.x), mix(dot(dir(i + o.xyy), f - o.xyy), dot(dir(i + o.yyy), f - o.yyy), u.x), u.y), u.z);
+    }
+    float cloud(vec3 p) {
+      float sum = 0., k = .62;
+      for (int i = 0; i < 4; i++) { sum += noise(p) * k; p = p * 2.03 + 7.1; k *= .5; }
+      return sum;
+    }
+    /* p: 1 это половина горла котла, ноль на поверхности зелья */
+    float steam(vec2 p) {
+      float h = max(p.y, 0.);
+      /* столб гуляет тем сильнее, чем выше */
+      p.x += (noise(vec3(h * .55 - rise * .35, 3.1, time * .16)) * 1.1 + sin(time * .37 + h * .9) * .1) * smoothstep(0., 2.6, h);
+      vec2 q = vec2(p.x * 1.25, p.y * .8 - rise);
+      /* завитки отстают от столба, поэтому клубы сворачиваются, а не едут вверх картинкой */
+      vec2 slow = q * .9 + vec2(0., rise * .34);
+      vec2 curl = vec2(cloud(vec3(slow, time * .17)), cloud(vec3(slow + 9.7, time * .17 + 4.)));
+      float body = cloud(vec3(q * 1.15 + curl * 1.7, time * .15));
+      float width = mix(.82, 1.12, lid) + h * .2 - .16 * exp(-h * 2.) + puff * .12;
+      float column = exp(-pow(abs(p.x + curl.x * (.35 + h * .5)) / width, 2.4) * 1.5);
+      column *= mix(1., smoothstep(.45, 1., abs(p.x) + h * .16), lid);
+      float fade = smoothstep(2.95 + puff * .3, .35, h);
+      float edge = mix(.02, -.27, column * fade) + h * .045 - puff * .06;
+      return smoothstep(edge, edge + .42 + h * .05, body + .06) * column * fade;
+    }
+    void main() {
+      vec2 p = (gl_FragCoord.xy / size * vec2(45., 31.) - vec2(22.5, 2.72)) / 7.9;
+      /* у самого зелья пар не заходит на передний край котла */
+      float rim = sqrt(max(0., 1. - p.x * p.x * .98)) * .13;
+      float floor_ = smoothstep(-rim - .02, -rim + .19, p.y) * mix(smoothstep(1.05, .85, abs(p.x)), 1., smoothstep(-.02, .28, p.y));
+      if (floor_ <= 0.) { gl_FragColor = vec4(0); return; }
+      float d = steam(p);
+      float lit = clamp(.62 + (d - steam(p + vec2(-.1, .13))) * 1.35, 0., 1.);
+      vec3 color = mix(vec3(.50, .57, .55), vec3(1., .995, .965), lit);
+      color = mix(color, tint, .34 * exp(-max(p.y, 0.) * 2.6));
+      float a = (1. - exp(-d * dense * 2.7)) * floor_ * .9;
+      gl_FragColor = vec4(color * a, a);
+    }`;
+  const steam = (() => {
+    const canvas = $('steam'), gl = canvas.getContext('webgl', { alpha: true, antialias: false });
+    if (!gl) return { draw() {}, puff() {} };
+    const program = gl.createProgram();
+    for (const [type, source] of [[gl.VERTEX_SHADER, 'attribute vec2 at; void main() { gl_Position = vec4(at, 0, 1); }'], [gl.FRAGMENT_SHADER, STEAM]]) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source); gl.compileShader(shader); gl.attachShader(program, shader);
+    }
+    gl.bindAttribLocation(program, 0, 'at');
+    gl.linkProgram(program); gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const u = Object.fromEntries(['size', 'rise', 'time', 'dense', 'lid', 'puff', 'tint'].map((name) => [name, gl.getUniformLocation(program, name)]));
+    const now = { rise: 0, time: 20, dense: .3, lid: 1, puff: 0, heat: 0, tint: [1, 1, 1] };
+    let still = '';
+    return {
+      puff(force) { now.puff = Math.min(1, now.puff + force); },
+      draw(dt) {
+        const k = 1 - Math.exp(-dt * 1.5);
+        now.heat += (FIRES[brew.fire].heat - now.heat) * k;                    // огонь сильнее: пар гуще и быстрее
+        now.lid += ((open ? 0 : 1) - now.lid) * k;
+        now.dense += ((open ? .5 + now.heat * .75 : .3 + now.heat * .4) - now.dense) * k;
+        now.puff *= Math.exp(-dt * .9);
+        now.rise += dt * (.34 + now.heat * .5 + now.puff * .5);
+        now.time += dt * (1 + now.heat);
+        now.tint = now.tint.map((v, i) => v + (POTS[brew.pot].steam[i] - v) * k);
+        /* пар мягкий, поэтому половины точек экрана хватает */
+        const w = Math.round(Math.min(480, canvas.offsetWidth * .6)), h = Math.round(w * 31 / 45);
+        if (CALM.matches) {                                                     // без движения: один спокойный кадр
+          const state = [w, open, brew.pot, brew.fire].join();
+          if (state === still) return;
+          still = state;
+          Object.assign(now, { lid: open ? 0 : 1, dense: open ? .6 : .3, puff: 0, tint: POTS[brew.pot].steam });
+        }
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+        gl.uniform2f(u.size, w, h);
+        gl.uniform3fv(u.tint, now.tint);
+        for (const name of ['rise', 'time', 'dense', 'lid', 'puff']) gl.uniform1f(u[name], now[name]);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      },
+    };
+  })();
+
   let before = performance.now();
   const frame = (now) => {
     const dt = Math.min(.05, (now - before) / 1000);
@@ -1110,6 +1211,7 @@
     if (!CALM.matches) $('pot').style.transform = playing && brew.fire === HOT ? `translate(${rand(-.06, .06)}em, ${rand(-.06, .06)}em)` : '';
     drawCharms(now / 1000, dt);
     drawDissolving();
+    steam.draw(dt);
     requestAnimationFrame(frame);
   };
 

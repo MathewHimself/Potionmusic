@@ -78,6 +78,8 @@ svg { display: block; }
 .fire__flame { mask-image: linear-gradient(#000 53%, transparent 57%); transform-origin: 50% 57%; }
 
 /* Крышка: закрытая стоит на котле, снятая прислонена к нему слева */
+/* Пар стоит между котлом и крышкой: накрытый котёл парит из-за неё */
+.steam { left: 23.94em; top: -2.5em; width: 45em; height: 31em; pointer-events: none; }
 .lid { left: 36.79em; top: 19.69em; width: 19.25em; height: 10.02em; cursor: grab; touch-action: none; }
 .lid.is-held { z-index: 5; cursor: grabbing; }
 .is-open .lid { transform: translate(-16.22em, 16.97em) rotate(-65.2deg) scale(.984); }
