@@ -1,8 +1,17 @@
+/* Меню котлов раскрыто: кружки эффектов отъезжают вправо, к верёвке, а где там тесно, под меню */
+.pots.is-wide ~ .dissolving { left: 24.8rem; width: calc(50vw - 39rem); font-size: .75rem; }
+@media (max-width: 1599px) {
+  .pots.is-wide ~ .dissolving { left: 24.3rem; width: 5.8rem; font-size: .56rem; }
+}
+@media (max-width: 1419px) {
+  .pots.is-wide ~ .dissolving { left: 3.2rem; top: 17.6rem; width: 21rem; font-size: .75rem; }
+}
+
 /* Узкий экран: справа верёвке мешает меню трав, поэтому она сдвинута левее */
 @media (max-width: 1240px) {
   .line { left: 20.25em; }
   .message { margin-left: -17.75rem; }
-  .dissolving { left: auto; right: 1.625rem; top: 29.5rem; width: 19.8rem; max-width: none; justify-content: center; }
+  .dissolving, .pots.is-wide ~ .dissolving { left: auto; right: 1.625rem; top: 29.5rem; width: 19.8rem; max-width: none; justify-content: center; }
 }
 
 /* Телефон и узкое окно: котёл по центру, поленница и ведро уходят за край, травы лежат снизу в два ряда */
@@ -18,6 +27,7 @@
   .pots { left: .75rem; top: .75rem; font-size: .75rem; }
   .dissolving { left: auto; right: .75rem; top: .75rem; width: calc(100vw - 9.5rem); justify-content: flex-end; font-size: .75rem; }
   .dissolving.is-full { font-size: .6rem; }
+  .pots.is-wide ~ .dissolving { left: auto; right: .5rem; top: .75rem; width: calc(100vw - 17.2rem); font-size: .42rem; justify-content: flex-start; }
 
   .reaction { top: 17.2rem; margin-left: 0; padding: .5rem 1rem .6rem; gap: .3rem; }
   .reaction img { width: 2.6rem; height: 2.6rem; }

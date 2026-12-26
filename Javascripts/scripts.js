@@ -69,7 +69,7 @@
       card: { row: '-4 -2 -3 . 0 -1 . 1', props: ['Фагот и скрипка, ноты ниже', 'Тяжёлая жига, всё мрачнеет'], note: 'Помнит всё, что в нём варили.' },
       lead: 'bassoon', answer: 'fiddle', lift: 12, bass: 'pizz', chord: 'pizz', drone: ['voices', 50, 57],
       kick: ['taiko', .8, 1.15], hat: ['shaker', .8, .9], wall: { freq: 196, partials: [1, 1.36, 2.09, 2.74, 3.9, 5.3], ring: .13, noise: .6 },
-      room: { time: 2.6, damp: .75, size: 2.2 }, wet: .42, chorus: .1, dist: .1,
+      room: { time: 2.2, damp: .75, size: 2.2 }, wet: .42, chorus: .1, dist: .1,
       attack: .02, decay: .16, sustain: .3, release: .06, cut: 700, env: 3, ratio: .5, mix: .6, spell: 2,
     },
     glass: {
@@ -77,7 +77,7 @@
       card: { row: '4 6 5 . 8 7 . 9', props: ['Челеста и окарина, ноты выше', 'Лёгкий вальс, как у фей'], note: 'Ложкой не стучать.' },
       lead: 'celesta', answer: 'ocarina', lift: 0, bass: 'harp', chord: 'harp', drone: ['voices', 62, 69],
       kick: ['frame', 1.1, .5], hat: ['triangle', 1.2, .5], wall: { freq: 1480, partials: [1, 2.32, 4.25, 6.63], ring: .55, noise: .06 },
-      room: { time: 3.8, damp: .15, size: 1.6 }, wet: .55, chorus: .6, dist: 0,
+      room: { time: 2.8, damp: .15, size: 1.6 }, wet: .55, chorus: .6, dist: 0,
       attack: .05, decay: .32, sustain: .2, release: .35, cut: 6000, env: 1, ratio: 2, mix: .3, spell: -8,
     },
   };
@@ -289,8 +289,8 @@
   }
 
   /* ==========================================================================
-     Звук. Узлы создаются один раз, осцилляторы не останавливаются:
-     Tone 14 теряет по узлу на каждую ноту, если запускать их заново.
+     Звук. Цепочки эффектов создаются один раз. Генераторы волн живут,
+     только пока звучит нота: молчащие голоса не нагружают процессор.
      ========================================================================== */
 
   const db = (v) => Tone.dbToGain(v);
@@ -302,9 +302,16 @@
   /* Порядок загрузки: сначала поляна, рядом с ней Tone.js и музыканты выбранного котла, остальные потом.
      Звук собирается заранее, поэтому крышке остаётся только его включить */
   const loaded = new Promise((done) => { addEventListener('load', done, { once: true }); });
+  /* Музыке запас важнее мгновенного отклика: буфер побольше и ноты на 0,2 с вперёд переживают заминки страницы */
+  const setContext = () => {
+    const first = Tone.getContext();
+    Tone.setContext(new Tone.Context({ latencyHint: 'playback', lookAhead: .2, updateInterval: .05 }));
+    first.dispose();
+  };
+  const soon = () => Tone.immediate() + .02;               // для звуков в ответ на руку
   const library = new Promise((done, fail) => {
     const mine = (e) => e.target.id === 'tone';               // тег стоит ниже этого скрипта, поэтому ловим событие на документе
-    document.addEventListener('load', (e) => { if (mine(e)) done(); }, true);
+    document.addEventListener('load', (e) => { if (mine(e)) { setContext(); done(); } }, true);
     document.addEventListener('error', (e) => { if (mine(e)) fail(new Error('Tone.js не загрузился')); }, true);
   });
   const records = {};
@@ -378,13 +385,15 @@
     return buffer;
   };
   /* Каменное помещение: первые отражения от стен, потом хвост, который глохнет сверху вниз */
-  const stoneRoom = ({ time, damp, size }) => {
+  const breath = () => new Promise((next) => { setTimeout(next); });
+  const stoneRoom = async ({ time, damp, size }) => {
     const rate = Tone.getContext().sampleRate, n = Math.floor(rate * time * 1.2);
     const buffer = Tone.getContext().rawContext.createBuffer(2, n, rate);
     for (let side = 0; side < 2; side++) {
       const wave = buffer.getChannelData(side);
       let low = 0;
       for (let i = 0; i < n; i++) {
+        if (i % 8192 === 8191) await breath();             // считаем кусочками, чтобы не подвешивать страницу
         const t = i / rate, open = mix(1, .04, clamp(damp * 1.4 * (t / time) ** .4, 0, 1));
         low += (rand(-1, 1) - low) * open;
         wave[i] = low / Math.sqrt(open) * Math.exp(-6.9 * t / time) * clamp((t - .012 * size) / .03, 0, 1) * .5;
@@ -401,24 +410,48 @@
 
   class Voice {
     constructor(target, level) {
-      this.amp = new Tone.Gain(0).connect(target);
-      this.filter = new Tone.Filter({ type: 'lowpass', frequency: 2000, rolloff: -12, Q: .8 }).connect(this.amp);
-      this.second = new Tone.Gain(0).connect(this.filter);
-      this.a = new Tone.Oscillator(220, 'sine').connect(this.filter);
-      this.b = new Tone.Oscillator({ frequency: 220, type: 'sine', detune: 7 }).connect(this.second);
+      const ctx = Tone.getContext().rawContext;
+      this.amp = ctx.createGain();
+      this.filter = ctx.createBiquadFilter();
+      this.second = ctx.createGain();
+      this.amp.gain.value = 0;
+      this.filter.type = 'lowpass';
+      this.filter.Q.value = .8;
+      this.second.connect(this.filter);
+      this.filter.connect(this.amp);
+      Tone.connect(this.amp, target);
       this.level = db(level);
+      this.pair = null;                                    // два генератора, пока звучит нота
+      this.until = 0;
     }
-    start() { this.a.start(); this.b.start(); }
     wave(type, pot) {
       this.gain = this.level * WAVES[type].gain * db(pot.spell || 0);
-      if (this.a.type !== type) { this.a.type = type; this.b.type = type; }
+      this.type = type;
+      this.pair?.forEach((o) => { if (o.type !== type) o.type = type; });
       this.ratio = pot.ratio;
-      this.second.gain.rampTo(pot.mix, .05);
+      this.second.gain.setTargetAtTime(pot.mix, Tone.immediate(), .02);
+    }
+    /* Нота внахлёст продолжает те же генераторы, иначе на стыке был бы щелчок */
+    sound(time, freq, end) {
+      if (!this.pair || this.until <= time) {
+        const ctx = Tone.getContext().rawContext;
+        const pair = [this.filter, this.second].map((to, k) => {
+          const o = ctx.createOscillator();
+          o.type = this.type;
+          o.detune.value = k * 7;
+          o.connect(to);
+          o.start(time);
+          return o;
+        });
+        pair[0].onended = () => { pair.forEach((o) => o.disconnect()); if (this.pair === pair) this.pair = null; };
+        this.pair = pair;
+      }
+      this.until = end;
+      this.pair.forEach((o, k) => { o.frequency.setValueAtTime(freq * (k ? this.ratio : 1), time); o.stop(end); });
     }
     hit(time, midi, length, velocity, tone) {
-      const freq = hz(midi);
-      this.a.frequency.setValueAtTime(freq, time);
-      this.b.frequency.setValueAtTime(freq * this.ratio, time);
+      const freq = hz(midi), hold = Math.max(length, tone.attack + .01);
+      this.sound(time, freq, time + hold + tone.release * 7);
       const cut = clamp(tone.cut, freq * 1.2, 14000);
       const f = this.filter.frequency;
       f.cancelScheduledValues(time);
@@ -429,7 +462,7 @@
       g.cancelAndHoldAtTime(time);
       g.linearRampToValueAtTime(peak, time + tone.attack);
       g.setTargetAtTime(peak * tone.sustain, time + tone.attack, tone.decay);
-      g.setTargetAtTime(0, time + Math.max(length, tone.attack + .01), tone.release);
+      g.setTargetAtTime(0, time + hold, tone.release);
     }
     /* Колёсная лира: на сильной доле колесо дёргают, и дрон жужжит ярче */
     buzz(time, cut, force) {
@@ -441,6 +474,7 @@
     hush(time) {
       this.amp.gain.cancelAndHoldAtTime(time);
       this.amp.gain.setTargetAtTime(0, time, .04);
+      if (this.pair && this.until > time + .4) { this.until = time + .4; this.pair.forEach((o) => o.stop(this.until)); }
     }
   }
 
@@ -484,10 +518,13 @@
     out.melody = new Tone.Channel({ pan: .1 }).connect(out.glue);
     send(out.melody, 1);
     fx.veil = new Tone.Filter({ type: 'lowpass', frequency: 7000, rolloff: -12, Q: .5 });
-    fx.dist = new Tone.Distortion({ distortion: .5, oversample: '2x', wet: 0 });
+    fx.dist = new Tone.Distortion({ distortion: .5, oversample: 'none', wet: 0 });
     fx.wobble = new Tone.Vibrato({ frequency: 5, depth: 0, maxDelay: .006 });
     fx.echo = new Tone.FeedbackDelay({ delayTime: .3, maxDelay: 1.5, feedback: .3, wet: 0 });
-    fx.veil.chain(fx.dist, fx.wobble, fx.echo, out.melody);
+    fx.dist.connect(fx.wobble);
+    fx.veil.connect(fx.echo);
+    fx.echo.connect(out.melody);
+    fx.spiced = false;
     /* Лютнист сидит слева, флейтист справа */
     fx.lead = new Tone.Panner(-.3).connect(fx.veil);
     fx.answer = new Tone.Panner(.35).connect(fx.veil);
@@ -525,7 +562,6 @@
     fx.place = null;
     applyTimbre();
     applyLevels();
-    [...voices.melody, voices.bass, ...voices.drone].forEach((v) => v.start());
     voices.noise.forEach((n) => n.start());
     fx.chorus.start();
   };
@@ -537,7 +573,9 @@
     voices.bass.wave(brew.waves[1], { ratio: 1, mix: .4 });
     voices.drone.forEach((v) => v.wave(brew.waves[1], { ratio: 1, mix: .8 }));
     fx.chorus.wet.rampTo(pot.chorus, .1);
-    if (fx.place !== brew.pot) { fx.place = brew.pot; fx.stone.buffer = new Tone.ToneAudioBuffer(roomOf(brew.pot)); }
+    if (fx.place === brew.pot) return;
+    const place = fx.place = brew.pot, stone = fx.stone;
+    roomOf(place).then((room) => { if (fx.place === place && fx.stone === stone) stone.buffer = new Tone.ToneAudioBuffer(room); });
   };
   const applyLevels = () => {
     if (!out.melody) return;
@@ -551,12 +589,20 @@
     const t = d.age / DISSOLVE;
     return t < .12 ? easeOut(t / .12) : 1 - easeInOut(clamp((t - .12) / .88, 0, 1));
   };
+  /* Дисторшн и вибрато включаются в цепочку, только когда они слышны */
+  const spice = (on) => {
+    if (fx.spiced === on) return;
+    fx.spiced = on;
+    fx.veil.disconnect();
+    if (on) { fx.veil.connect(fx.dist); fx.wobble.connect(fx.echo); } else { fx.wobble.disconnect(); fx.veil.connect(fx.echo); }
+  };
   const shapeEffects = (time, stepLength) => {
     const sum = { dist: 0, wobble: 0, echo: 0, room: 0, bright: 0, crush: 0 };
     for (const d of dissolving) for (const [k, v] of Object.entries(d.herb.fx)) sum[k] += v * strength(d);
     const pot = POTS[brew.pot], flame = FIRES[brew.fire], t = stepLength;
     const crush = clamp(flame.crush + sum.crush, 0, 1);
-    fx.dist.wet.linearRampTo(clamp(pot.dist + sum.dist * .45, 0, 1), t, time);
+    spice(pot.dist + sum.dist > .02 || sum.wobble > .02);
+    fx.dist.wet.linearRampTo(clamp(pot.dist + sum.dist * .3, 0, 1), t, time);
     fx.wobble.depth.linearRampTo(clamp(sum.wobble * .45, 0, .7), t, time);
     fx.echo.wet.linearRampTo(clamp(ECHOES[brew.echo] * .32 + sum.echo * .4, 0, .55), t, time);
     fx.echo.feedback.linearRampTo(clamp(.15 + ECHOES[brew.echo] * .35 + sum.echo * .2, 0, .68), t, time);
@@ -582,7 +628,7 @@
   /* Живой пульс: в жиге вторая восьмая запаздывает, в вальсе вторая доля чуть спешит */
   const lilt = (beat) => (POTS[brew.pot].meter === 3 ? [0, .13, .04][beat % 3] : [0, 0, -.12, 0, 0, 0][beat % 6]);
   const human = () => rand(0, .012);
-  const draw = (time, fn) => Tone.Draw.schedule(fn, time);
+  const draw = (time, fn) => Tone.getDraw().schedule(fn, time);
 
   /* ---------- Главный шаг: восьмая ---------- */
 
@@ -595,11 +641,11 @@
   };
   let lastEchoTime = 0;
   function onStep(time) {
-    const pos = Math.round(Tone.Transport.getTicksAtTime(time) / (Tone.Transport.PPQ / 3));
+    const pos = Math.round(Tone.getTransport().getTicksAtTime(time) / (Tone.getTransport().PPQ / 3));
     const beat = pos % BAR, bar = Math.floor(pos / BAR);
     warm();
-    Tone.Transport.bpm.value = fire.tempo;
-    const len = 20 / Tone.Transport.bpm.value;
+    Tone.getTransport().bpm.value = fire.tempo;
+    const len = 20 / Tone.getTransport().bpm.value;
 
     dissolving.forEach((d) => { d.age += 1 / BAR; });
     for (let i = dissolving.length - 1; i >= 0; i--) if (dissolving[i].age >= DISSOLVE) dissolving.splice(i, 1);
@@ -742,11 +788,11 @@
     voices.live = Object.fromEntries(Object.keys(INSTRUMENTS).map((name) => [name, new Sampler(name)]));
     await Promise.all(crew(POTS[brew.pot]).map((name) => voices.live[name].load()));
     buildAudio();
-    Tone.Transport.scheduleRepeat(onStep, '8t', 0);
+    Tone.getTransport().scheduleRepeat(onStep, '8t', 0);
     wallOf(brew.pot);
     loaded.then(async () => {                             // остальные подтягиваются по одному и не мешают играть
       for (const v of Object.values(voices.live)) await v.load();
-      for (const id of Object.keys(POTS)) { wallOf(id); roomOf(id); await new Promise((next) => { setTimeout(next, 200); }); }
+      for (const id of Object.keys(POTS)) { wallOf(id); await roomOf(id); }
     });
   })().catch((e) => { prepared = null; throw e; });
   const start = () => {
@@ -762,7 +808,7 @@
   };
   /* Сторож. Когда на компьютере меняют громкость, наушники или колонки, браузер может остановить звук,
      а сбой в одном узле может заглушить всю цепочку. Сторож слушает выход и поднимает звук сам */
-  const guard = { clock: 0, stuck: 0, silent: 0, busy: false };
+  const guard = { clock: 0, stuck: 0, silent: 0, busy: false, built: -1e6, light: false, from: null };
   const wake = async (restart) => {
     const ctx = Tone.getContext().rawContext;
     if (guard.busy || ctx.state === 'closed') return;
@@ -775,19 +821,34 @@
     guard.busy = false;
   };
   const rebuild = () => {
-    const old = [...voices.melody, voices.bass, ...voices.drone].flatMap((v) => [v.a, v.b]).concat(voices.noise);
-    out.last.disconnect();
-    old.forEach((source) => source.dispose());
+    if (performance.now() - guard.built < 20000) return;                       // не чаще раза в 20 секунд
+    guard.built = performance.now();
+    const old = [...Object.values(fx), ...Object.values(out), ...voices.noise];
+    [...voices.melody, voices.bass, ...voices.drone].forEach((v) => { v.hush(Tone.immediate()); v.amp.disconnect(); });
     buildAudio();
+    old.forEach((node) => node?.dispose?.());
     out.gate.gain.value = playing ? 1.2 : 0;
+  };
+  /* Процессор не успевает считать звук: часы звука отстают от настоящих. Тогда убираем самое тяжёлое */
+  const lighten = () => {
+    guard.light = true;
+    fx.stone.disconnect();
+    steam.rest();
   };
   const check = () => {
     if (!playing || guard.busy) return;
     const ctx = Tone.getContext().rawContext;
-    if (ctx.state !== 'running') { wake(); return; }
+    if (ctx.state !== 'running') { guard.from = null; wake(); return; }
     guard.stuck = ctx.currentTime === guard.clock ? guard.stuck + 1 : 0;
     guard.clock = ctx.currentTime;
-    if (guard.stuck >= 2) { guard.stuck = 0; wake(true); return; }
+    if (guard.stuck >= 2) { guard.stuck = 0; guard.from = null; wake(true); return; }
+    const now = performance.now();
+    if (!guard.from || document.hidden) guard.from = { now, clock: ctx.currentTime };
+    else if (now - guard.from.now > 4000) {
+      const share = (ctx.currentTime - guard.from.clock) * 1000 / (now - guard.from.now);
+      if (share < .93 && !guard.light) lighten();
+      guard.from = null;
+    }
     const wave = out.ear.getValue();
     const broken = wave.some((v) => !Number.isFinite(v));
     guard.silent = wave.every((v) => v === 0) ? guard.silent + 1 : 0;
@@ -825,19 +886,19 @@
     playing = on;
     const now = Tone.now();
     playBuffer(wallOf(brew.pot), out.props, now + (on ? 0 : .45), { rate: on ? 1.3 : .8, gain: db(LEVEL.clank) });
-    if (on) Tone.Transport.start(now + .03);
+    if (on) Tone.getTransport().start(now + .03);
     else {
-      Tone.Transport.pause(now);
+      Tone.getTransport().pause(now);
       [...voices.melody, voices.bass, ...voices.drone].forEach((v) => v.hush(now));
       stones.forEach((el) => el.classList.remove('is-now'));
     }
     out.gate.gain.rampTo(on ? 1.2 : 0, on ? .05 : .3);
   };
   const ignite = () => setPlaying(true).catch(() => {});
-  const preview = (row) => { if (playing) sing(Tone.now(), row, .2, .6); };
+  const preview = (row) => { if (playing) sing(soon(), row, .2, .6); };
   const plop = () => {
     if (!playing) return;
-    const now = Tone.now();
+    const now = soon();
     voices.splash.hit(now, 1, .09);
     [7, 9, 11, 14].forEach((row, i) => sing(now + i * .05, row, .08, .4));
   };
@@ -880,7 +941,7 @@
     if (wait < 5000) { stageFree = clock + wait + 2300; setTimeout(() => merge(brewed), wait); }
     steam.puff(1);
     if (!playing) return;
-    const now = Tone.now();
+    const now = soon();
     [0, 2, 4, 7, 9, 11, 14].forEach((row, k) => live(k % 2 ? 'harp' : 'celesta', fx.answer, now + .1 + k * .13, pitchOf(row, 1), 1, db(-9)));
   };
 
@@ -911,7 +972,7 @@
   };
   /* Полено поднимает огонь на ступень, вода из ведра опускает. Дрова не прогорают */
   const feed = () => flyLog().then(() => {
-    if (voices.live) voices.live.drums.hit(out.props, Tone.now(), HIT.conga, 1, db(LEVEL.thump), .55);
+    if (voices.live) voices.live.drums.hit(out.props, soon(), HIT.conga, 1, db(LEVEL.thump), .55);
     spray('drop--spark', 743, 690, 10 + brew.fire * 4, [-190, 190], [-420, -160]);
     flash($('fire'), 'is-fed');
     if (brew.fire < HOT) setFire(brew.fire + 1);
@@ -919,7 +980,7 @@
   const douse = () => {
     if ($('bucket').classList.contains('is-pouring')) return;
     pour(() => {
-      if (voices.live) { voices.splash.hit(Tone.now(), 1, .12); voices.hiss.hit(Tone.now() + .08, 1, .3); }
+      if (voices.live) { voices.splash.hit(soon(), 1, .12); voices.hiss.hit(soon() + .08, 1, .3); }
       spray('drop--water', 840, 575, 18, [-260, -60], [-160, 40]);
       if (brew.fire > 0) setFire(brew.fire - 1);
     });
@@ -1017,7 +1078,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 12;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 13;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1094,10 +1155,11 @@
   /* ---------- Плашки: верёвка с колокольчиками показывает, что станет с мелодией ---------- */
 
   const BEFORE = '0 2 1 . 4 3 . 5';
+  const BELL = 'M-7 11C-4.5 8.500-5 5-4.500 3-3.800-1 3.800-1 4.500 3 5 5 4.500 8.500 7 11Z', FANG = 'M-4.500 0h9C5 7 2 12-3 16-1.500 10-4.500 6-4.500 0Z', CRYSTAL = 'M0 0 5 6 0 17-5 6Z';
   const CHARMS = {
-    bell: { drop: 0, draw: (g) => { svg('path', { class: 'charm', d: 'M-7 11C-4.5 8.500-5 5-4.500 3-3.800-1 3.800-1 4.500 3 5 5 4.500 8.500 7 11Z' }, g); svg('ellipse', { cx: 0, cy: 14, rx: 2, ry: 1 }, g); } },
-    fang: { drop: -1, draw: (g) => svg('path', { class: 'charm', d: 'M-4.500 0h9C5 7 2 12-3 16-1.500 10-4.500 6-4.500 0Z' }, g) },
-    crystal: { drop: -2, draw: (g) => { svg('path', { class: 'charm', d: 'M0 0 5 6 0 17-5 6Z' }, g); svg('path', { d: 'M-5 6H5' }, g); } },
+    bell: { drop: 0, draw: (g) => { svg('path', { class: 'charm', d: BELL }, g); svg('ellipse', { cx: 0, cy: 14, rx: 2, ry: 1 }, g); } },
+    fang: { drop: -1, draw: (g) => svg('path', { class: 'charm', d: FANG }, g) },
+    crystal: { drop: -2, draw: (g) => { svg('path', { class: 'charm', d: CRYSTAL }, g); svg('path', { d: 'M-5 6H5' }, g); } },
   };
   const CHARM_OF = { copper: CHARMS.bell, iron: CHARMS.fang, glass: CHARMS.crystal };
   const drawRope = (art, x, y, row, kind, charm = CHARMS.bell) => {
@@ -1181,46 +1243,66 @@
   const ropeY = (x) => { const t = clamp((x - ROPE.left) / ROPE.width, 0, 1); return 62 + 56 * t * (1 - t); };
   const rowY = (row) => ROPE.low - row * (ROPE.low - ROPE.top) / (ROWS - 1);
   const charms = Array.from({ length: Math.max(...LENGTHS) }, () => {
-    const g = svg('g', { class: 'place' }, $('charms'));
-    return { g, knot: svg('circle', { r: 4 }, g), thread: svg('path', {}, g), body: svg('g', {}, g), key: '', row: null, y: 0, swing: 0, changed: 0 };
+    return { row: null, y: 0, swing: 0, changed: 0 };
   });
   brew.steps.forEach((note, i) => { if (note) Object.assign(charms[i], { row: note.row, y: rowY(note.row) }); });
   const cursor = { at: -1 };
-  /* Обереги новой формы вешаются, только если сменился котёл, длина мелодии или дробление ноты */
-  const dressCharm = (c, note) => {
-    const key = `${brew.pot}${brew.steps.length}${note.split}`;
-    if (c.key === key) return;
-    c.key = key;
-    c.body.replaceChildren();
-    const size = brew.steps.length > 12 ? 1.35 : 2, { drop, draw: art } = CHARM_OF[brew.pot];
-    for (let k = 0; k < note.split; k++) art(svg('g', { transform: `translate(0 ${k * 11 * size}) scale(${size * .8 ** k}) translate(0 ${drop})` }, c.body));
+  /* Обереги рисуются на холсте: двадцать четыре качающиеся нитки в SVG браузер перерисовывал бы слишком долго.
+     Формы те же, что на плашках: контур, точка под колокольчиком, грань кристалла */
+  const CHARM_INK = {
+    copper: { shape: new Path2D(BELL), dot: true, drop: 0 },
+    iron: { shape: new Path2D(FANG), drop: -1 },
+    glass: { shape: new Path2D(CRYSTAL), line: new Path2D('M-5 6H5'), drop: -2 },
   };
+  const board = $('charms'), pen = board.getContext('2d');
+  let hung = '';
   const drawCharms = (t, dt) => {
-    const k = 1 - Math.exp(-dt * 11), heat = playing && !CALM.matches ? .8 + fire.glow * 5 : 0;
+    const k = 1 - Math.exp(-dt * 11), heat = playing && !CALM.matches ? .8 + fire.glow * 5 : 0, count = brew.steps.length;
+    let moving = heat > 0;
     charms.forEach((c, i) => {
-      const on = i < brew.steps.length, note = on ? brew.steps[i] : null;
-      c.g.classList.toggle('is-off', !on);
-      if (!on) { c.row = null; return; }
-      const x = placeX(i), top = ropeY(x), row = note ? note.row : null;
+      const note = i < count ? brew.steps[i] : null, row = note ? note.row : null;
       if (row !== c.row) {
-        if (c.row === null) c.y = top;                              // новый оберег опускается с верёвки
+        if (c.row === null) c.y = ropeY(placeX(i));                   // новый оберег опускается с верёвки
         if (row !== null) c.changed = 1.6;
         c.row = row;
       }
       c.changed = Math.max(0, c.changed - dt);
       c.swing *= Math.exp(-dt * 2.6);
-      const lean = c.swing * Math.sin(t * 13) * 11 + Math.sin(t * 1.7 + i * 1.3) * heat;
-      c.g.setAttribute('transform', `translate(${x} ${top})`);
-      c.g.classList.toggle('is-empty', !note);
-      c.g.classList.toggle('is-changed', c.changed > 0 || c.swing > .5);
-      c.g.classList.toggle('is-cursor', i === cursor.at);
-      if (!note) return;
-      dressCharm(c, note);
-      c.y += (rowY(note.row) - c.y) * k;
-      c.thread.setAttribute('d', `M0 0V${c.y - top}`);
-      c.thread.setAttribute('transform', `rotate(${lean})`);
-      c.body.setAttribute('transform', `rotate(${lean}) translate(0 ${c.y - top})`);
+      if (note) c.y += (rowY(row) - c.y) * k;
+      if (c.changed || c.swing > .01 || (note && Math.abs(rowY(row) - c.y) > .1)) moving = true;
     });
+    const w = Math.round(board.offsetWidth * Math.min(2, devicePixelRatio)), look = [w, count, cursor.at, brew.pot, brew.steps.map((n) => (n ? n.split : 0))].join();
+    if (!moving && look === hung) return;                             // всё висит спокойно, перерисовывать нечего
+    hung = moving ? '' : look;
+    if (board.width !== w) { board.width = w; board.height = Math.round(w * 330 / 640); }
+    const scale = w / 640, art = CHARM_INK[brew.pot], css = getComputedStyle(document.documentElement);
+    const ink = css.getPropertyValue('--ink'), seal = css.getPropertyValue('--seal'), metal = css.getPropertyValue('--charm');
+    const size = count > 12 ? 1.35 : 2;
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    pen.clearRect(0, 0, board.width, board.height);
+    pen.lineCap = pen.lineJoin = 'round';
+    for (let i = 0; i < count; i++) {
+      const c = charms[i], note = brew.steps[i], x = placeX(i), top = ropeY(x), hot = c.changed > 0 || c.swing > .5;
+      pen.setTransform(scale, 0, 0, scale, x * scale, top * scale);
+      pen.fillStyle = hot || i === cursor.at ? seal : ink;
+      pen.beginPath(); pen.arc(0, 0, i === cursor.at ? 8 : note ? 4 : 5, 0, 7); pen.fill();
+      if (!note) continue;
+      pen.rotate((c.swing * Math.sin(t * 13) * 11 + Math.sin(t * 1.7 + i * 1.3) * heat) * Math.PI / 180);
+      pen.strokeStyle = hot ? seal : ink;
+      pen.lineWidth = 1.75;
+      pen.beginPath(); pen.moveTo(0, 0); pen.lineTo(0, c.y - top); pen.stroke();
+      for (let n = 0; n < note.split; n++) {
+        const zoom = size * .8 ** n;
+        pen.save();
+        pen.translate(0, c.y - top + n * 11 * size); pen.scale(zoom, zoom); pen.translate(0, art.drop);
+        pen.lineWidth = 1.25;
+        pen.fillStyle = hot ? seal : metal;
+        pen.fill(art.shape); pen.stroke(art.shape);
+        if (art.line) pen.stroke(art.line);
+        if (art.dot) { pen.fillStyle = hot ? seal : ink; pen.beginPath(); pen.ellipse(0, 14, 2, 1, 0, 0, 7); pen.fill(); }
+        pen.restore();
+      }
+    }
   };
 
   /* ---------- Кадр ---------- */
@@ -1298,72 +1380,94 @@
      Объёмный шум поднимается от зелья, закручивается сам в себя и тает. Свет падает сверху слева,
      поэтому у клубов есть светлая и теневая сторона, и белый пар виден на светлом лесу */
 
+  /* Шум считается один раз, при запуске, и ложится в плитку 256×256: четыре независимых облака в четырёх каналах */
+  const TILE = `
+    precision highp float;
+    vec3 hash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+    float noise(vec2 p, float size, float seed) {
+      vec2 i = floor(p), f = p - i, u = f * f * f * (f * (f * 6. - 15.) + 10.);
+      vec4 c;
+      for (int k = 0; k < 4; k++) {
+        vec2 o = vec2(k == 1 || k == 3, k > 1);
+        float v = dot(hash(vec3(mod(i + o, size), seed)).xy * 2. - 1., f - o);
+        if (k == 0) c.x = v; else if (k == 1) c.y = v; else if (k == 2) c.z = v; else c.w = v;
+      }
+      return mix(mix(c.x, c.y, u.x), mix(c.z, c.w, u.x), u.y);
+    }
+    float cloud(vec2 p, float seed) {
+      float sum = 0., k = .62, size = 8.;
+      for (int i = 0; i < 4; i++) { sum += noise(p * size, size, seed + float(i)) * k; size *= 2.; k *= .5; }
+      return .5 + sum * .8;
+    }
+    void main() { vec2 p = gl_FragCoord.xy / 256.; gl_FragColor = vec4(cloud(p, 3.), cloud(p, 13.), cloud(p, 23.), cloud(p, 33.)); }`;
   const STEAM = `
     precision highp float;
+    uniform sampler2D tile;
     uniform vec2 size;
-    uniform float rise, time, dense, lid, puff;
+    uniform float rise, time, dense, lid, puff, glow;
     uniform vec3 tint;
-    float hash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-    vec3 dir(vec3 p) { return vec3(hash(p), hash(p + 17.3), hash(p + 41.7)) * 2. - 1.; }
-    float noise(vec3 p) {
-      vec3 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6. - 15.) + 10.);
-      vec2 o = vec2(0, 1);
-      return mix(
-        mix(mix(dot(dir(i), f), dot(dir(i + o.yxx), f - o.yxx), u.x), mix(dot(dir(i + o.xyx), f - o.xyx), dot(dir(i + o.yyx), f - o.yyx), u.x), u.y),
-        mix(mix(dot(dir(i + o.xxy), f - o.xxy), dot(dir(i + o.yxy), f - o.yxy), u.x), mix(dot(dir(i + o.xyy), f - o.xyy), dot(dir(i + o.yyy), f - o.yyy), u.x), u.y), u.z);
+    /* два облака плывут друг сквозь друга, поэтому клубы меняют форму */
+    vec2 clouds(vec2 p, float t) {
+      vec4 a = texture2D(tile, p / 8. + vec2(t, -t * .6)), b = texture2D(tile, p / 8. + vec2(.37 - t, .61 + t * .5));
+      return ((a.xy + b.zw) - 1.) * .9;
     }
-    float cloud(vec3 p) {
-      float sum = 0., k = .62;
-      for (int i = 0; i < 4; i++) { sum += noise(p) * k; p = p * 2.03 + 7.1; k *= .5; }
-      return sum;
-    }
-    /* p: 1 это половина горла котла, ноль на поверхности зелья */
-    float steam(vec2 p) {
-      float h = max(p.y, 0.);
+    float body(vec2 p, vec2 curl) { return clouds(p * 1.15 + curl * 1.7, time * .011).x; }
+    void main() {
+      vec2 p = (gl_FragCoord.xy / size * vec2(45., 31.) - vec2(22.5, 2.72)) / 7.9;
+      gl_FragColor = vec4(0);
+      /* у самого зелья пар не заходит на передний край котла */
+      float rim = sqrt(max(0., 1. - p.x * p.x * .98)) * .13;
+      float base = smoothstep(-rim - .02, -rim + .19, p.y) * mix(smoothstep(1.05, .85, abs(p.x)), 1., smoothstep(-.02, .28, p.y));
+      float h = max(p.y, 0.), fade = smoothstep(2.95 + puff * .3, .35, h);
+      if (base * fade <= 0. || abs(p.x) > 1.7 + h * .5) return;
       /* столб гуляет тем сильнее, чем выше */
-      p.x += (noise(vec3(h * .55 - rise * .35, 3.1, time * .16)) * 1.1 + sin(time * .37 + h * .9) * .1) * smoothstep(0., 2.6, h);
+      p.x += (clouds(vec2(h * .55 - rise * .35, 3.1), time * .012).y * 1.1 + sin(time * .37 + h * .9) * .1) * smoothstep(0., 2.6, h);
       vec2 q = vec2(p.x * 1.25, p.y * .8 - rise);
       /* завитки отстают от столба, поэтому клубы сворачиваются, а не едут вверх картинкой */
-      vec2 slow = q * .9 + vec2(0., rise * .34);
-      vec2 curl = vec2(cloud(vec3(slow, time * .17)), cloud(vec3(slow + 9.7, time * .17 + 4.)));
-      float body = cloud(vec3(q * 1.15 + curl * 1.7, time * .15));
+      vec2 curl = clouds(q * .9 + vec2(0., rise * .34), time * .013);
       float width = mix(.82, 1.12, lid) + h * .2 - .16 * exp(-h * 2.) + puff * .12;
       float column = exp(-pow(abs(p.x + curl.x * (.35 + h * .5)) / width, 2.4) * 1.5);
       column *= mix(1., smoothstep(.45, 1., abs(p.x) + h * .16), lid);
-      float fade = smoothstep(2.95 + puff * .3, .35, h);
-      float edge = mix(.02, -.27, column * fade) + h * .045 - puff * .06;
-      return smoothstep(edge, edge + .42 + h * .05, body + .06) * column * fade;
-    }
-    void main() {
-      vec2 p = (gl_FragCoord.xy / size * vec2(45., 31.) - vec2(22.5, 2.72)) / 7.9;
-      /* у самого зелья пар не заходит на передний край котла */
-      float rim = sqrt(max(0., 1. - p.x * p.x * .98)) * .13;
-      float floor_ = smoothstep(-rim - .02, -rim + .19, p.y) * mix(smoothstep(1.05, .85, abs(p.x)), 1., smoothstep(-.02, .28, p.y));
-      if (floor_ <= 0.) { gl_FragColor = vec4(0); return; }
-      float d = steam(p);
-      float lit = clamp(.62 + (d - steam(p + vec2(-.1, .13))) * 1.35, 0., 1.);
+      float edge = mix(.02, -.27, column * fade) + h * .045 - puff * .06, soft = edge + .42 + h * .05;
+      float d = smoothstep(edge, soft, body(q, curl) + .06) * column * fade;
+      float shade = smoothstep(edge, soft, body(q + vec2(-.125, .104), curl) + .06) * column * fade;
+      float lit = clamp(.62 + (d - shade) * 1.35, 0., 1.);
       vec3 color = mix(vec3(.50, .57, .55), vec3(1., .995, .965), lit);
-      color = mix(color, tint, .34 * exp(-max(p.y, 0.) * 2.6));
-      float a = (1. - exp(-d * dense * 2.7)) * floor_ * .9;
+      color = mix(color, tint, mix(.34 * exp(-h * 2.6), .62 * exp(-h * .8), glow));
+      float a = (1. - exp(-d * dense * 2.7)) * base * .9;
       gl_FragColor = vec4(color * a, a);
     }`;
   const steam = (() => {
     const canvas = $('steam'), gl = canvas.getContext('webgl', { alpha: true, antialias: false });
-    if (!gl) return { draw() {}, puff() {} };
-    const program = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, 'attribute vec2 at; void main() { gl_Position = vec4(at, 0, 1); }'], [gl.FRAGMENT_SHADER, STEAM]]) {
-      const shader = gl.createShader(type);
-      gl.shaderSource(shader, source); gl.compileShader(shader); gl.attachShader(program, shader);
-    }
-    gl.bindAttribLocation(program, 0, 'at');
-    gl.linkProgram(program); gl.useProgram(program);
+    if (!gl) return { draw() {}, puff() {}, rest() {} };
+    const build = (source) => {
+      const program = gl.createProgram();
+      for (const [type, text] of [[gl.VERTEX_SHADER, 'attribute vec2 at; void main() { gl_Position = vec4(at, 0, 1); }'], [gl.FRAGMENT_SHADER, source]]) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, text); gl.compileShader(shader); gl.attachShader(program, shader);
+      }
+      gl.bindAttribLocation(program, 0, 'at');
+      gl.linkProgram(program); gl.useProgram(program);
+      return program;
+    };
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const u = Object.fromEntries(['size', 'rise', 'time', 'dense', 'lid', 'puff', 'tint'].map((name) => [name, gl.getUniformLocation(program, name)]));
-    const now = { rise: 0, time: 20, dense: .3, lid: 1, puff: 0, heat: 0, tint: [1, 1, 1], lag: .016, sharp: 1 };
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, side, gl.LINEAR);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, gl.getParameter(gl.TEXTURE_BINDING_2D), 0);
+    build(TILE);
+    gl.viewport(0, 0, 256, 256); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const program = build(STEAM);
+    const u = Object.fromEntries(['size', 'rise', 'time', 'dense', 'lid', 'puff', 'glow', 'tint'].map((name) => [name, gl.getUniformLocation(program, name)]));
+    const now = { rise: 0, time: 20, dense: .3, lid: 1, puff: 0, heat: 0, tint: [1, 1, 1], glow: 0, sharp: 1, width: 0 };
+    addEventListener('resize', () => { now.width = 0; });
     let still = '';
     return {
+      rest() { now.sharp = .5; pace.every = 65; },
       puff(force) { now.puff = Math.min(1, now.puff + force); },
       draw(dt) {
         const k = 1 - Math.exp(-dt * 1.5);
@@ -1373,29 +1477,33 @@
         now.puff *= Math.exp(-dt * .9);
         now.rise += dt * (.34 + now.heat * .5 + now.puff * .5);
         now.time += dt * (1 + now.heat);
-        now.tint = now.tint.map((v, i) => v + (POTS[brew.pot].steam[i] - v) * k);
+        /* пока идёт реакция, пар светится её цветом */
+        const last = brews[brews.length - 1], color = last ? last.light ||= [1, 3, 5].map((i) => parseInt(last.reaction.color.slice(i, i + 2), 16) / 255) : POTS[brew.pot].steam;
+        now.glow += ((last ? 1 : 0) - now.glow) * k;
+        now.tint = now.tint.map((v, i) => v + (color[i] - v) * k);
         /* пар мягкий, поэтому половины точек экрана хватает, а на медленном устройстве четверти */
-        now.lag += (dt - now.lag) * .02;
-        if (now.lag > .028 && now.sharp > .3) { now.sharp *= .75; now.lag = .016; }
-        const w = Math.round(Math.min(480, canvas.offsetWidth * .6) * now.sharp), h = Math.round(w * 31 / 45);
+        if (pace.lag > 24 && now.sharp > .5) { now.sharp -= .25; pace.lag = 16; } else if (pace.lag > 24) pace.every = 65;
+        now.width ||= canvas.offsetWidth;
+        const w = Math.round(Math.min(400, now.width * .5) * now.sharp), h = Math.round(w * 31 / 45);
         if (CALM.matches) {                                                     // без движения: один спокойный кадр
           const state = [w, open, brew.pot, brew.fire].join();
           if (state === still) return;
           still = state;
-          Object.assign(now, { lid: open ? 0 : 1, dense: open ? .6 : .3, puff: 0, tint: POTS[brew.pot].steam });
+          Object.assign(now, { lid: open ? 0 : 1, dense: open ? .6 : .3, puff: 0, tint: POTS[brew.pot].steam, glow: 0 });
         }
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
         gl.uniform2f(u.size, w, h);
         gl.uniform3fv(u.tint, now.tint);
-        for (const name of ['rise', 'time', 'dense', 'lid', 'puff']) gl.uniform1f(u[name], now[name]);
+        for (const name of ['rise', 'time', 'dense', 'lid', 'puff', 'glow']) gl.uniform1f(u[name], now[name]);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       },
     };
   })();
 
   let before = performance.now();
+  const pace = { rope: 0, steam: 0, badges: 0, every: 30, lag: 16 };
   const frame = (now) => {
-    const dt = Math.min(.05, (now - before) / 1000);
+    const gap = now - before, dt = Math.min(.05, gap / 1000);
     before = now;
     for (let i = drops.length - 1; i >= 0; i--) {
       const d = drops[i];
@@ -1404,9 +1512,11 @@
       if (d.left < 0) { d.el.remove(); drops.splice(i, 1); }
     }
     if (!CALM.matches) $('pot').style.transform = playing && brew.fire === HOT ? `translate(${rand(-.06, .06)}em, ${rand(-.06, .06)}em)` : '';
-    drawCharms(now / 1000, dt);
-    drawDissolving();
-    steam.draw(dt);
+    /* Верёвка и пар рисуются по очереди, каждый тридцать раз в секунду. Кружкам хватает пяти */
+    pace.lag += (Math.min(100, gap) - pace.lag) * .03;
+    if (now - pace.badges > 200) { pace.badges = now; drawDissolving(); }
+    if (now - pace.rope > 30) { drawCharms(now / 1000, Math.min(.1, (now - pace.rope) / 1000)); pace.rope = now; }
+    else if (now - pace.steam > pace.every) { steam.draw(Math.min(.1, (now - pace.steam) / 1000)); pace.steam = now; }
     requestAnimationFrame(frame);
   };
 

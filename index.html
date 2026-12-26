@@ -7,12 +7,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F3E8BE">
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="Stylesheets/reset.css?v=12" as="style">
-  <link rel="preload" href="Stylesheets/fonts.css?v=12" as="style">
-  <link rel="preload" href="Stylesheets/layout.css?v=12" as="style">
-  <link rel="preload" href="Stylesheets/animation.css?v=12" as="style">
-  <link rel="preload" href="Stylesheets/adaptive.css?v=12" as="style">
-  <link rel="stylesheet" href="Stylesheets/style.css?v=12">
+  <link rel="preload" href="Stylesheets/reset.css?v=13" as="style">
+  <link rel="preload" href="Stylesheets/fonts.css?v=13" as="style">
+  <link rel="preload" href="Stylesheets/layout.css?v=13" as="style">
+  <link rel="preload" href="Stylesheets/animation.css?v=13" as="style">
+  <link rel="preload" href="Stylesheets/adaptive.css?v=13" as="style">
+  <link rel="stylesheet" href="Stylesheets/style.css?v=13">
 </head>
 <body>
   <main class="glade">
@@ -34,8 +34,8 @@
       <svg class="line" id="rope" viewBox="0 0 640 330" role="application" tabindex="0" aria-label="Верёвка с оберегами, ноты мелодии. Стрелки влево и вправо выбирают место, вверх и вниз меняют ноту, Delete снимает оберег">
         <path class="line__hit" d="M72 40h496v278H72Z"/>
         <path class="rope" d="M24-1200 72 62Q320 90 568 62L616-1200"/>
-        <g id="charms"></g>
       </svg>
+      <canvas class="line line--charms" id="charms" width="640" height="330" aria-hidden="true"></canvas>
 
       <div class="pot" id="pot"><img alt=""><img class="pot__boil" alt=""></div>
       <div class="fire" id="fire" role="img" aria-label="Костёр"></div>
@@ -72,7 +72,7 @@
   </main>
 
   <!-- Сначала рисуется поляна, Tone.js догружается следом: он нужен только для звука -->
-  <script src="Javascripts/scripts.js?v=12"></script>
-  <script id="tone" fetchpriority="low" src="Javascripts/tone.js?v=12"></script>
+  <script src="Javascripts/scripts.js?v=13"></script>
+  <script id="tone" fetchpriority="low" src="Javascripts/tone.js?v=13"></script>
 </body>
 </html>

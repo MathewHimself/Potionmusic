@@ -35,7 +35,8 @@ svg { display: block; }
 .scene > * { position: absolute; }
 .scene img { width: 100%; }
 
-.shade { border-radius: 50%; background: rgb(74 44 20 / .55); mix-blend-mode: multiply; filter: blur(.875em); }
+/* Тени это готовые градиенты: размытие и наложение браузер пересчитывал бы в каждом кадре */
+.shade { margin: -1.1em; padding: 1.1em; background: radial-gradient(closest-side, rgb(74 44 20 / .6), rgb(74 44 20 / .44) 45%, transparent); }
 .shade--logs { left: 17.2em; top: 41.5em; width: 20.6em; height: 2.1em; }
 .shade--bucket { left: 54.25em; top: 46.1em; width: 12.5em; height: 1.9em; }
 .shade--pot { left: 33.1em; top: 48em; width: 24.4em; height: 2.1em; }
@@ -48,9 +49,9 @@ svg { display: block; }
 .bucket.is-pouring { z-index: 3; }
 .bucket.is-pouring .bucket__up { visibility: visible; }
 
-.pot { left: 32.69em; top: 22.56em; width: 27.5em; height: 27.5em; pointer-events: none; }
+.pot { will-change: transform; left: 32.69em; top: 22.56em; width: 27.5em; height: 27.5em; pointer-events: none; }
 /* Кипящая часть рисунка: пузыри из гифки лежат точно поверх неподвижного котла */
-.scene .pot__boil { position: absolute; left: 26.08%; top: 6.7%; width: 47.77%; }
+.scene .pot__boil { position: absolute; will-change: transform; left: 26.08%; top: 6.7%; width: 47.77%; }
 [data-pot="glass"] .scene .pot__boil { left: 17.54%; top: 7.58%; width: 64.43%; }
 /* Бок котла закрывает собой поленья и ведро: клик по нему до них не доходит */
 .pot::after { content: ""; position: absolute; left: 8%; top: 4%; width: 84%; height: 74%; border-radius: 45% 45% 50% 50%; pointer-events: auto; }
@@ -60,20 +61,13 @@ svg { display: block; }
 /* Верёвка с оберегами нарисована теми же линиями, что и на плашках */
 /* Верёвка висит ровно над котлом */
 .line { left: 26.44em; top: 0; width: 40em; height: 20.625em; overflow: visible; touch-action: none; cursor: pointer; }
-.line path, .place path { fill: none; stroke: var(--c, var(--ink)); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.line path { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .line .line__hit { stroke: none; pointer-events: all; }
-.line .rope { stroke-width: 4; }
-.place { pointer-events: none; }
-.place circle, .place ellipse { fill: var(--c, var(--ink)); }
-.place .charm { fill: var(--charm); stroke-width: 1.25; }
-.place.is-changed { --c: var(--seal); --charm: var(--seal); }
-.place.is-empty path, .place.is-empty g, .place.is-off { display: none; }
-.place.is-empty circle { r: 5px; }
-.place.is-cursor circle { r: 8px; fill: var(--seal); }
+.line--charms { pointer-events: none; }
 
 .fire { left: 38.62em; top: 34.94em; width: 15.62em; height: 15.62em; pointer-events: none; }
-.fire img { position: absolute; inset: 0; height: 100%; opacity: 0; }
-.fire img.is-lit { opacity: 1; }
+.fire img { position: absolute; inset: 0; height: 100%; opacity: 0; visibility: hidden; }
+.fire img.is-lit { opacity: 1; visibility: visible; }
 /* Рисунок один, но верх кадра с пламенем дышит, а поленья внизу стоят на месте */
 .fire__logs { mask-image: linear-gradient(transparent 53%, #000 57%); }
 .fire__flame { mask-image: linear-gradient(#000 53%, transparent 57%); transform-origin: 50% 57%; }
@@ -88,26 +82,23 @@ svg { display: block; }
 /* Лунки идут полукругом перед костром, --i это номер шага. В лунке лежит камень или пусто */
 .stones { --gap: 2.62em; --bend: 3.3em; left: 46.4em; top: 49em; }
 .stone { --k: calc((var(--i) - 5.5) / 5.5); position: absolute; left: calc((var(--i) - 5.5) * var(--gap)); top: calc(var(--bend) * (1 - var(--k) * var(--k))); width: 2.9em; height: 2.5em; margin: -1.6em 0 0 -1.45em; touch-action: none; }
-.stone::before { content: ""; position: absolute; left: -4%; bottom: -6%; width: 108%; height: 36%; border-radius: 50%; background: rgb(74 44 20 / .5); filter: blur(.2em); }
-.stone:not(.stone--k, .stone--s)::before { left: 16%; width: 68%; height: 30%; background: rgb(74 44 20 / .34); }
+.stone::before { content: ""; position: absolute; left: -4%; bottom: -6%; width: 108%; height: 36%; --dark: .56; background: radial-gradient(closest-side, rgb(74 44 20 / var(--dark)) 35%, transparent); }
+.stone:not(.stone--k, .stone--s)::before { left: 16%; width: 68%; height: 30%; --dark: .4; }
 .stone:not(.stone--k, .stone--s) .stone__art { display: none; }
 .stone--k, .stone--s { cursor: grab; }
-.stone.is-now::before { background: rgb(74 44 20 / .7); }
-.stone.is-target::before { background: rgb(166 47 22 / .75); }
+.stone.is-now::before { --dark: .8; }
+.stone.is-target::before { background: radial-gradient(closest-side, rgb(166 47 22 / .85) 40%, transparent); }
 .stone.is-held .stone__art { opacity: .25; }
 .stone__art { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; transform-origin: 50% 100%; }
-.stone__art::before, .stone__art::after { content: ""; position: absolute; inset: 0; }
-.stone__art::before { background: var(--art) center bottom / contain no-repeat; }
-.stone__art::after { background: var(--heat, transparent); mask: var(--art) center bottom / contain no-repeat; mix-blend-mode: hard-light; opacity: 0; }
-.stone:nth-child(3n + 1) { --art: url("../images/stone-3.webp"); }
-.stone:nth-child(3n + 2) { --art: url("../images/stone-2.webp"); }
-.stone:nth-child(3n) { --art: url("../images/stone-1.webp"); }
+/* Раскалённые камни нарисованы заранее вместе со свечением: k красный барабан, s жёлтая ложка */
+.stone__art::before { content: ""; position: absolute; inset: -40% -34.48%; background: var(--art) center / 100% 100% no-repeat; }
+.stone--k:nth-child(3n + 1) { --art: url("../images/hot-k-3.webp"); }
+.stone--k:nth-child(3n + 2) { --art: url("../images/hot-k-2.webp"); }
+.stone--k:nth-child(3n) { --art: url("../images/hot-k-1.webp"); }
+.stone--s:nth-child(3n + 1) { --art: url("../images/hot-s-3.webp"); }
+.stone--s:nth-child(3n + 2) { --art: url("../images/hot-s-2.webp"); }
+.stone--s:nth-child(3n) { --art: url("../images/hot-s-1.webp"); }
 .stone:nth-child(4n + 2) .stone__art, .stone:nth-child(4n + 3) .stone__art { scale: -1 1; }
-.stone--k { --heat: linear-gradient(#b3200b, #ff6a1f 75%); }
-.stone--s { --heat: linear-gradient(#e08a12, #ffe27a 75%); }
-.stone--k .stone__art::after, .stone--s .stone__art::after { opacity: .72; }
-.stone--k .stone__art { filter: drop-shadow(0 0 .35em rgb(255 90 20 / .85)); }
-.stone--s .stone__art { filter: drop-shadow(0 0 .4em rgb(255 200 70 / .95)); }
 .stone.is-now .stone__art { transform: translateY(-.35em); }
 
 .drops { inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -130,9 +121,6 @@ svg { display: block; }
 .burst::before, .burst::after { content: ""; position: absolute; left: -7em; top: -7em; width: 14em; height: 14em; border-radius: 50%; opacity: 0; }
 .burst::before { background: radial-gradient(closest-side, #fff, var(--react, #fff) 35%, transparent); }
 .burst::after { border: .35em solid var(--react, #fff); }
-/* Пока реакция идёт, над котлом стоит её свет */
-.pot::before { content: ""; position: absolute; left: 6%; top: -32%; width: 88%; height: 62%; border-radius: 50%; background: radial-gradient(closest-side, var(--react, transparent), transparent); opacity: 0; mix-blend-mode: hard-light; }
-:root:not([data-reaction=""])[data-reaction] .pot::before { opacity: .7; }
 .drop--react { fill: var(--react); }
 .ghost--merge { width: 6.5rem; height: 6.5rem; margin: -3.25rem 0 0 -3.25rem; }
 

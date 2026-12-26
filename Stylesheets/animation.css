@@ -1,7 +1,6 @@
 .cell img, .stone__art, .logs img, .heap img, .bucket { transition: transform .15s ease-out; }
-.stone__art::after { transition: opacity .3s; }
 .message { transition: opacity .6s; }
-.fire img { transition: opacity .5s; }
+.fire img { transition: opacity .5s, visibility .5s; }
 
 @media (hover: hover) {
   .cell:hover img { transform: translateY(-.15em) rotate(-3deg) scale(1.06); }
@@ -17,16 +16,16 @@
 .lid.is-nudged img { animation: nudge .45s ease-out; }
 .heap.is-full { animation: nudge .4s ease-out; }
 
-.is-open .fire__flame { animation: burn 1.1s infinite ease-in-out alternate; }
+.is-open .fire__flame.is-lit { animation: burn 1.1s infinite ease-in-out alternate; }
 .fire.is-fed { animation: flare .5s ease-out; }
 .pot.is-swapped { animation: land .38s cubic-bezier(.2, 1.4, .5, 1); }
 .stone__art { animation: knock .25s ease-out; }
 .card { animation: unroll .16s ease-out; }
+.dissolving { transition: left .2s ease-out, top .2s ease-out; }
 .badge { animation: pop .3s cubic-bezier(.2, 1.4, .5, 1); }
 
 .burst.is-lit::before { animation: glow .8s ease-out; }
 .burst.is-lit::after { animation: ring .8s ease-out; }
-.pot::before { transition: opacity .8s; }
 .reaction.is-shown { animation: scroll 4.2s ease-out both; }
 .cell.is-friend::after { animation: breathe 1.3s infinite ease-in-out alternate; }
 
