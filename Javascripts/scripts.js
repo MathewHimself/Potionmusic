@@ -299,9 +299,17 @@
   const voices = {};
   let ready = null, playing = false, open = false;   // open: крышка снята
 
-  /* Записи начинают грузиться сразу, чтобы к первому нажатию всё было готово */
-  const records = Object.fromEntries(Object.keys(INSTRUMENTS).map((name) => [name,
-    fetch(`sounds/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)]));
+  /* Порядок загрузки: сначала поляна, рядом с ней Tone.js и музыканты выбранного котла, остальные потом.
+     Звук собирается заранее, поэтому крышке остаётся только его включить */
+  const loaded = new Promise((done) => { addEventListener('load', done, { once: true }); });
+  const library = new Promise((done, fail) => {
+    const mine = (e) => e.target.id === 'tone';               // тег стоит ниже этого скрипта, поэтому ловим событие на документе
+    document.addEventListener('load', (e) => { if (mine(e)) done(); }, true);
+    document.addEventListener('error', (e) => { if (mine(e)) fail(new Error('Tone.js не загрузился')); }, true);
+  });
+  const records = {};
+  const record = (name) => records[name] ||= fetch(`sounds/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => { delete records[name]; return null; });
+  const crew = ({ lead, answer, bass, chord, drone }) => [...new Set([lead, answer, bass, chord, drone[0], 'drums'])];
 
   const playBuffer = (buffer, target, time, { offset = 0, rate = 1, gain = 1, hold = 9, release = .06 }) => {
     const ctx = Tone.getContext().rawContext;
@@ -321,10 +329,11 @@
   /* Живой инструмент: берёт ближайшую записанную ноту и чуть меняет ей высоту */
   class Sampler {
     constructor(name) { Object.assign(this, INSTRUMENTS[name], { name, marks: null }); }
-    async load() {
-      const data = await records[this.name];
+    load() { return this.loading ||= this.tune().catch(() => {}).then(() => { if (!this.marks) this.loading = null; }); }
+    async tune() {
+      const data = await record(this.name);
       if (!data) return;
-      this.buffer = await Tone.getContext().rawContext.decodeAudioData(data);
+      this.buffer = await Tone.getContext().rawContext.decodeAudioData(data.slice(0));
       const wave = this.buffer.getChannelData(0), rate = this.buffer.sampleRate;
       /* Браузеры по-разному добавляют тишину в начало mp3, поэтому начало каждой ноты ищем сами */
       this.marks = Array.from({ length: this.count }, (_, i) => {
@@ -384,6 +393,11 @@
     }
     return buffer;
   };
+
+  /* Стенка и комната каждого котла считаются один раз, когда понадобятся */
+  const walls = {}, rooms = {};
+  const wallOf = (id) => walls[id] ||= strike(POTS[id].wall);
+  const roomOf = (id) => rooms[id] ||= stoneRoom(POTS[id].room);
 
   class Voice {
     constructor(target, level) {
@@ -453,6 +467,9 @@
       const a = Math.abs(x);
       return a <= knee ? x : Math.sign(x) * (knee + (ceiling - knee) * Math.tanh((a - knee) / (ceiling - knee)));
     }, 4096).toDestination();
+    out.ear = new Tone.Waveform(2048);
+    soft.connect(out.ear);
+    out.last = soft;
     out.limiter = new Tone.Limiter(-3).connect(soft);
     out.gate = new Tone.Gain(0).connect(out.limiter);
     out.props = new Tone.Gain(1).connect(out.limiter);   // крышка, поленья и вода слышны и на паузе
@@ -503,14 +520,14 @@
     voices.ember = new Burst(white, 'bandpass', 3000, 5, LEVEL.ember, drums);
     voices.splash = new Burst(pink, 'lowpass', 900, 2, LEVEL.splash, out.melody);
     voices.hiss = new Burst(white, 'highpass', 2600, .5, LEVEL.hiss, out.props);
-    voices.bubble = bubble();
-    voices.walls = {};
-    voices.rooms = {};
-    for (const [id, pot] of Object.entries(POTS)) { voices.walls[id] = strike(pot.wall); voices.rooms[id] = stoneRoom(pot.room); }
+    voices.bubble ||= bubble();
 
+    fx.place = null;
     applyTimbre();
     applyLevels();
-    Tone.Transport.scheduleRepeat(onStep, '8t', 0);
+    [...voices.melody, voices.bass, ...voices.drone].forEach((v) => v.start());
+    voices.noise.forEach((n) => n.start());
+    fx.chorus.start();
   };
 
   const applyTimbre = () => {
@@ -520,7 +537,7 @@
     voices.bass.wave(brew.waves[1], { ratio: 1, mix: .4 });
     voices.drone.forEach((v) => v.wave(brew.waves[1], { ratio: 1, mix: .8 }));
     fx.chorus.wet.rampTo(pot.chorus, .1);
-    if (fx.place !== brew.pot) { fx.place = brew.pot; fx.stone.buffer = new Tone.ToneAudioBuffer(voices.rooms[brew.pot]); }
+    if (fx.place !== brew.pot) { fx.place = brew.pot; fx.stone.buffer = new Tone.ToneAudioBuffer(roomOf(brew.pot)); }
   };
   const applyLevels = () => {
     if (!out.melody) return;
@@ -702,7 +719,7 @@
     }
     if (beat > 7 && gloom() > .6 && bar % 2) drum(pot.kick, time, (beat - 6) / 12 * db(LEVEL.kick));   // мрачная дробь в конце такта
     if (snap) {
-      playBuffer(voices.walls[brew.pot], fx.kit, time + human(), { rate: rand(.98, 1.02) * (beat % 2 ? 1.12 : 1), gain: snap / 9 * flame.level * db(LEVEL.snap) });
+      playBuffer(wallOf(brew.pot), fx.kit, time + human(), { rate: rand(.98, 1.02) * (beat % 2 ? 1.12 : 1), gain: snap / 9 * flame.level * db(LEVEL.snap) });
     }
     if (hat) drum(pot.hat, time, hat / 6 * rand(.8, 1) * flame.level * db(LEVEL.hat));
     if (brew.pot === 'glass' && beat === 0 && bar % 4 === 0) drum(['belltree', 1, .5], time, db(LEVEL.hat));
@@ -718,21 +735,71 @@
 
   /* ---------- Старт, пауза, отдельные звуки ---------- */
 
+  let prepared = null;
+  const prepare = () => prepared ||= (async () => {
+    await library;
+    voices.live = Object.fromEntries(Object.keys(INSTRUMENTS).map((name) => [name, new Sampler(name)]));
+    await Promise.all(crew(POTS[brew.pot]).map((name) => voices.live[name].load()));
+    buildAudio();
+    Tone.Transport.scheduleRepeat(onStep, '8t', 0);
+    wallOf(brew.pot);
+    loaded.then(async () => {                             // остальные подтягиваются по одному и не мешают играть
+      for (const v of Object.values(voices.live)) await v.load();
+      for (const id of Object.keys(POTS)) { wallOf(id); roomOf(id); await new Promise((next) => { setTimeout(next, 200); }); }
+    });
+  })().catch((e) => { prepared = null; throw e; });
   const start = () => {
     if (!ready) {
-      ready = Tone.start().then(async () => {
-        say('Музыканты настраивают инструменты', true);
-        voices.live = Object.fromEntries(Object.keys(INSTRUMENTS).map((name) => [name, new Sampler(name)]));
-        await Promise.all(Object.values(voices.live).map((v) => v.load().catch(() => {})));
-        buildAudio();
-        const all = Object.values(voices.live).every((v) => v.marks);
+      const slow = setTimeout(() => say('Музыканты настраивают инструменты', true), 250);
+      ready = (window.Tone ? Tone.start() : library.then(() => Tone.start())).then(prepare).then(() => {
+        const all = crew(POTS[brew.pot]).every((name) => voices.live[name].marks);
         say(all ? '' : 'Записи инструментов не загрузились, играют только волны', !all);
-        [...voices.melody, voices.bass, ...voices.drone].forEach((v) => v.start());
-        voices.noise.forEach((n) => n.start());
-        fx.chorus.start();
-      }).catch((e) => { ready = null; say('Браузер не включил звук, сдвинь крышку ещё раз', true); throw e; });
+        listen();
+      }).catch((e) => { ready = null; say('Браузер не включил звук, сдвинь крышку ещё раз', true); throw e; }).finally(() => clearTimeout(slow));
     }
     return ready;
+  };
+  /* Сторож. Когда на компьютере меняют громкость, наушники или колонки, браузер может остановить звук,
+     а сбой в одном узле может заглушить всю цепочку. Сторож слушает выход и поднимает звук сам */
+  const guard = { clock: 0, stuck: 0, silent: 0, busy: false };
+  const wake = async (restart) => {
+    const ctx = Tone.getContext().rawContext;
+    if (guard.busy || ctx.state === 'closed') return;
+    guard.busy = true;
+    const limit = new Promise((next) => { setTimeout(next, 1500); });          // без жеста resume может не ответить
+    try {
+      if (restart && ctx.state === 'running') await Promise.race([ctx.suspend(), limit]);
+      if (ctx.state !== 'running') await Promise.race([ctx.resume(), limit]);
+    } catch { /* попробуем снова на следующем круге или по нажатию */ }
+    guard.busy = false;
+  };
+  const rebuild = () => {
+    const old = [...voices.melody, voices.bass, ...voices.drone].flatMap((v) => [v.a, v.b]).concat(voices.noise);
+    out.last.disconnect();
+    old.forEach((source) => source.dispose());
+    buildAudio();
+    out.gate.gain.value = playing ? 1.2 : 0;
+  };
+  const check = () => {
+    if (!playing || guard.busy) return;
+    const ctx = Tone.getContext().rawContext;
+    if (ctx.state !== 'running') { wake(); return; }
+    guard.stuck = ctx.currentTime === guard.clock ? guard.stuck + 1 : 0;
+    guard.clock = ctx.currentTime;
+    if (guard.stuck >= 2) { guard.stuck = 0; wake(true); return; }
+    const wave = out.ear.getValue();
+    const broken = wave.some((v) => !Number.isFinite(v));
+    guard.silent = wave.every((v) => v === 0) ? guard.silent + 1 : 0;
+    if (broken || guard.silent >= 6) { guard.silent = 0; rebuild(); }
+  };
+  const listen = () => {
+    const ctx = Tone.getContext().rawContext, back = () => { if (playing) check(); };
+    ctx.addEventListener('statechange', back);
+    ctx.addEventListener('error', () => { if (playing) wake(true); });
+    navigator.mediaDevices?.addEventListener?.('devicechange', () => { if (playing) wake(true); });
+    ['pointerdown', 'keydown', 'focus'].forEach((type) => addEventListener(type, back, true));
+    document.addEventListener('visibilitychange', back);
+    setInterval(check, 500);
   };
   /* Крышка долетает от точки from до своего места: на котле или рядом с ним */
   const landLid = (from, hop) => {
@@ -756,7 +823,7 @@
     if (open !== on || playing === on || !voices.live) return;
     playing = on;
     const now = Tone.now();
-    playBuffer(voices.walls[brew.pot], out.props, now + (on ? 0 : .45), { rate: on ? 1.3 : .8, gain: db(LEVEL.clank) });
+    playBuffer(wallOf(brew.pot), out.props, now + (on ? 0 : .45), { rate: on ? 1.3 : .8, gain: db(LEVEL.clank) });
     if (on) Tone.Transport.start(now + .03);
     else {
       Tone.Transport.pause(now);
@@ -826,6 +893,7 @@
     brew.pot = id;
     brew.waves = [...POTS[id].waves];
     brew.mode = POTS[id].mode;
+    if (voices.live) crew(POTS[id]).forEach((name) => voices.live[name].load());
     say({ copper: 'Медь: таверна, лютня и флейта', iron: 'Чугун: мрачная версия, фагот и скрипка', glass: 'Стекло: вальс фей, челеста и окарина' }[id]);
     flash($('pot'), 'is-swapped');
     refresh();
@@ -944,7 +1012,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 10;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 11;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1622,6 +1690,7 @@
   addEventListener('keyup', (e) => { if (e.code === 'Space') e.preventDefault(); });
 
   cover(true);
+  prepare().catch(() => {});
   refresh();
   requestAnimationFrame(frame);
 })();
