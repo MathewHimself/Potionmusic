@@ -2,7 +2,7 @@
 @media (max-width: 1240px) {
   .line { left: 20.25em; }
   .message { margin-left: -17.75rem; }
-  .dissolving { left: auto; right: 23.5rem; }
+  .dissolving { left: auto; right: 1.625rem; top: 29.5rem; width: 19.8rem; max-width: none; justify-content: center; }
 }
 
 /* Телефон и узкое окно: котёл по центру, поленница и ведро уходят за край, травы лежат снизу в два ряда */
@@ -13,10 +13,11 @@
   .stones { --gap: 3.75em; --bend: 5em; top: 49.6em; }
   .stone { width: 3.8em; height: 3.3em; margin: -2em 0 0 -1.9em; }
   .line { left: 18.4em; top: -4em; width: 56em; height: 28.9em; }
-  .message { left: auto; right: .75rem; top: 1.25rem; width: calc(100vw - 9.5rem); margin: 0; }
+  .message { left: auto; right: .75rem; top: 7rem; width: calc(100vw - 9.5rem); margin: 0; font-size: 1.125rem; }
 
   .pots { left: .75rem; top: .75rem; font-size: .75rem; }
-  .dissolving { left: auto; right: .75rem; top: .75rem; font-size: .75rem; }
+  .dissolving { left: auto; right: .75rem; top: .75rem; width: calc(100vw - 9.5rem); justify-content: flex-end; font-size: .75rem; }
+  .dissolving.is-full { font-size: .6rem; }
 
   .reaction { top: 17.2rem; margin-left: 0; padding: .5rem 1rem .6rem; gap: .3rem; }
   .reaction img { width: 2.6rem; height: 2.6rem; }

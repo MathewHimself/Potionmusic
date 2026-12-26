@@ -183,8 +183,8 @@
   let brew = brewFrom(START);
   const history = [];
   const dissolving = [];                 // { herb, age (в тактах) }
-  let brewed = null;                     // реакция, которая идёт сейчас: { reaction, age }
-  const reacts = (id) => !!brewed && brewed.reaction.id === id;
+  const brews = [];                      // реакции, которые идут сейчас: { reaction, herbs, age }
+  const reacts = (id) => brews.some((b) => b.reaction.id === id);
   const reactionOf = (a, b) => REACTIONS.find(({ pair }) => pair.includes(a.id) && pair.includes(b.id));
   const fire = { tempo: FIRES[START.fire].bpm, glow: FIRES[START.fire].heat, at: 0 };   // темп и жар плавно догоняют ступень огня
   const channels = {
@@ -603,7 +603,8 @@
 
     dissolving.forEach((d) => { d.age += 1 / BAR; });
     for (let i = dissolving.length - 1; i >= 0; i--) if (dissolving[i].age >= DISSOLVE) dissolving.splice(i, 1);
-    if (brewed && (brewed.age += 1 / BAR) >= DISSOLVE) brewed = null;
+    brews.forEach((b) => { b.age += 1 / BAR; });
+    for (let i = brews.length - 1; i >= 0; i--) if (brews[i].age >= DISSOLVE) brews.splice(i, 1);
     shapeEffects(time, len);
     if (Math.abs(len * 3 - lastEchoTime) > .012) { lastEchoTime = len * 3; fx.echo.delayTime.linearRampTo(lastEchoTime, .12, time); }
 
@@ -855,24 +856,28 @@
       brew.groove = herb.groove === 'random' ? pick(Object.keys(GROOVES).filter((g) => g !== brew.groove)) : herb.groove;
       brew.coals = null;
     }
-    const partner = [...dissolving].reverse().find((d) => reactionOf(d.herb, herb));
+    const partners = dissolving.filter((d) => reactionOf(d.herb, herb)).map((d) => d.herb);
     const same = dissolving.findIndex((d) => d.herb === herb);
     if (same >= 0) dissolving.splice(same, 1);
     dissolving.push({ herb, age: 0 });
-    if (dissolving.length > 5) dissolving.shift();
     say(`${herb.name}. ${herb.card.props.join('. ')}`);
     plop();
     steam.puff(.6);
     spray('', 743, 415, 14, [-210, 210], [-460, -230]);
-    if (partner) react(partner.herb, herb);
+    partners.forEach((partner) => react(partner, herb));
     refresh();
   };
   /* Две травы встретились в котле: они всплывают, кружатся и сливаются в реакцию */
+  let stageFree = 0;                     // когда закончится слияние, которое идёт над котлом
   const react = (first, second) => {
     const reaction = reactionOf(first, second);
-    brewed = { reaction, age: 0, herbs: [first, second] };
+    const brewed = { reaction, age: 0, herbs: [first, second] }, same = brews.findIndex((b) => b.reaction === reaction);
+    if (same >= 0) brews.splice(same, 1);
+    brews.push(brewed);
     say(`${reaction.name}: ${first.name} и ${second.name}. ${reaction.say}`);
-    merge(brewed);
+    /* Слияния идут по очереди. Если их накопилось много, лишние видны только кружками */
+    const clock = performance.now(), wait = Math.max(0, stageFree - clock);
+    if (wait < 5000) { stageFree = clock + wait + 2300; setTimeout(() => merge(brewed), wait); }
     steam.puff(1);
     if (!playing) return;
     const now = Tone.now();
@@ -985,7 +990,7 @@
   const stir = (way, keep = true) => {
     if (keep) remember();
     brew.steps = rotate(brew.steps, way);
-    dissolving.forEach((d) => { d.age += .5; });
+    [...dissolving, ...brews].forEach((d) => { d.age += .5; });
     steam.puff(.3);
     say(way > 0 ? 'Ложка: мелодия сдвинулась вперёд' : 'Ложка: мелодия сдвинулась назад');
   };
@@ -996,7 +1001,7 @@
     brew.groove = pick(['steady', 'sparse', 'rolling']);
     brew.coals = null;
     dissolving.length = 0;
-    brewed = null;
+    brews.length = 0;
     say('Новая основа: в котле другая мелодия');
     refresh();
   };
@@ -1012,7 +1017,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 11;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 12;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1222,31 +1227,36 @@
 
   /* Кружки растворяющихся трав: янтарная дуга показывает, сколько осталось */
   const RING = 2 * Math.PI * 30;
-  let badges = '';
+  const badges = new Map();
+  const makeBadge = ({ herbs, color }) => {
+    const badge = make('div', herbs.length > 1 ? 'badge badge--pair' : 'badge');
+    if (color) badge.style.setProperty('--amber', color);
+    const ring = svg('svg', { viewBox: '0 0 72 72' }, badge);
+    svg('circle', { class: 'badge__edge', cx: 36, cy: 36, r: 30 }, ring);
+    svg('circle', { cx: 36, cy: 36, r: 30 }, ring);
+    badge.left = svg('circle', { class: 'badge__left', cx: 36, cy: 36, r: 30, transform: 'rotate(-90 36 36)', 'stroke-dasharray': RING }, ring);
+    herbs.forEach((h) => picture(`herb-${h.id}`, badge));
+    return badge;
+  };
   const drawDissolving = () => {
-    /* Пара, которая вступила в реакцию, лежит в одном кружке. Рядом помещаются две последние порции */
-    const single = dissolving.filter((d) => !brewed || !brewed.herbs.includes(d.herb)).map((d) => ({ herbs: [d.herb], age: d.age, from: d }));
-    const list = [...single, ...(brewed ? [{ herbs: brewed.herbs, age: brewed.age, color: brewed.reaction.color }] : [])].slice(-2);
-    const key = list.map((d) => d.herbs.map((h) => h.id).join('+')).join();
-    if (key !== badges) {
-      badges = key;
-      $('dissolving').replaceChildren(...list.map((d) => {
-        const badge = make('div', d.herbs.length > 1 ? 'badge badge--pair' : 'badge');
-        if (d.color) badge.style.setProperty('--amber', d.color);
-        const ring = svg('svg', { viewBox: '0 0 72 72' }, badge);
-        svg('circle', { class: 'badge__edge', cx: 36, cy: 36, r: 30 }, ring);
-        svg('circle', { cx: 36, cy: 36, r: 30 }, ring);
-        svg('circle', { class: 'badge__left', cx: 36, cy: 36, r: 30, transform: 'rotate(-90 36 36)', 'stroke-dasharray': RING }, ring);
-        d.herbs.forEach((h) => picture(`herb-${h.id}`, badge));
-        return badge;
-      }));
+    /* Видно всё, что ещё действует. Пара, которая вступила в реакцию, лежит в одном кружке */
+    const paired = new Set(brews.flatMap((b) => b.herbs));
+    const list = [
+      ...dissolving.filter((d) => !paired.has(d.herb)).map((d) => ({ key: d.herb.id, herbs: [d.herb], age: d.age })),
+      ...brews.map((b) => ({ key: b.reaction.id, herbs: b.herbs, age: b.age, color: b.reaction.color })),
+    ];
+    const keys = list.map((d) => d.key), box = $('dissolving');
+    if (keys.length !== badges.size || keys.some((key) => !badges.has(key))) {
+      for (const [key, badge] of badges) if (!keys.includes(key)) { badge.remove(); badges.delete(key); }
+      list.forEach((d) => { if (!badges.has(d.key)) { badges.set(d.key, makeBadge(d)); box.append(badges.get(d.key)); } });
+      box.classList.toggle('is-full', list.length > 4);
       markFriends();
     }
-    [...$('dissolving').children].forEach((el, i) => el.querySelector('.badge__left').setAttribute('stroke-dashoffset', RING * clamp(list[i].age / DISSOLVE, 0, 1)));
-    const root = document.documentElement;
-    if (root.dataset.reaction !== (brewed ? brewed.reaction.id : '')) {
-      root.dataset.reaction = brewed ? brewed.reaction.id : '';
-      if (brewed) root.style.setProperty('--react', brewed.reaction.color);
+    list.forEach((d) => badges.get(d.key).left.setAttribute('stroke-dashoffset', RING * clamp(d.age / DISSOLVE, 0, 1)));
+    const root = document.documentElement, last = brews[brews.length - 1];
+    if (root.dataset.reaction !== (last ? last.reaction.id : '')) {
+      root.dataset.reaction = last ? last.reaction.id : '';
+      if (last) root.style.setProperty('--react', last.reaction.color);
     }
   };
   /* Пока трава растворяется, в меню подсвечены те, с кем она вступит в реакцию */
@@ -1256,6 +1266,7 @@
   };
   /* Травы всплывают из котла, кружатся друг вокруг друга всё быстрее и сливаются во вспышке */
   const merge = ({ reaction, herbs }) => {
+    $('reaction').classList.remove('is-shown');
     const center = onScreen(743, 300), start = onScreen(743, 410), em = $('scene').offsetWidth / 90;
     const flights = CALM.matches ? [] : herbs.map((herb, k) => {
       const ghost = ghostOf(`herb-${herb.id}`, 'ghost ghost--merge');

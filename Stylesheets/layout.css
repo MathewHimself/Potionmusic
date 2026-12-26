@@ -221,7 +221,9 @@ svg { display: block; }
 
 /* ---------- В котле ---------- */
 
-.dissolving { position: absolute; z-index: 3; left: 13rem; top: 3.75rem; display: flex; gap: .94em; font-size: 1rem; pointer-events: none; }
+.dissolving { position: absolute; z-index: 3; left: 12.4rem; top: 3.75rem; width: calc(50vw - 27rem); max-width: 19rem; display: flex; flex-wrap: wrap; gap: .7em .8em; font-size: 1rem; pointer-events: none; }
+/* Много эффектов сразу: кружки мельче, чтобы все поместились между меню котла и верёвкой */
+.dissolving.is-full { font-size: .75rem; }
 .badge { position: relative; width: 4.475em; height: 4.475em; }
 .badge img { position: absolute; inset: 0; margin: auto; width: 58%; height: 58%; }
 .badge circle { fill: none; stroke-width: 7; stroke: var(--leather); }
