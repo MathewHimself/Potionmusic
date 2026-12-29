@@ -222,11 +222,11 @@ svg { display: block; }
 .card__props li { display: flex; align-items: center; line-height: 1.4; white-space: nowrap; font-size: 1.0625em; }
 .card__props li::before { content: ""; width: .4em; height: .4em; margin: 0 .75em 0 .1em; background: var(--seal); rotate: 45deg; }
 .card__note { position: absolute; left: 1.68em; right: .5em; font: italic 500 .96875em/1.29 var(--text); color: var(--note); white-space: nowrap; }
-.card--herb { height: 31.56em; --sheet: url("../images/card-herb.svg"); }
+.card--herb { height: 33.25em; --sheet: url("../images/card-herb.svg"); }
 .card--herb .card__pic { left: 7.94em; top: 9.375em; width: 4.125em; height: 4.125em; }
 .card--herb .card__props { top: 21.1em; }
-.card__with { position: absolute; left: 1.8em; top: 29.8em; font: italic 500 .9em/1 var(--text); color: var(--note); }
-.card__friends { position: absolute; left: 1.3em; right: 1em; top: 27.95em; display: flex; }
+.card__with { position: absolute; left: 1.8em; top: 30.5em; font: italic 500 .9em/1 var(--text); color: var(--note); }
+.card__friends { position: absolute; left: 1.3em; right: 1em; top: 28.5em; display: flex; }
 .card__friends li { flex: 1; display: flex; align-items: center; gap: .35em; white-space: nowrap; }
 .card__friends img { width: 2.9em; height: 2.9em; }
 .card__friends p { line-height: 1.1; font-size: .97em; }
@@ -242,7 +242,6 @@ svg { display: block; }
 .card--pot .card__note { top: 24.2em; }
 
 .card path, .card line { fill: none; stroke: var(--c, var(--ink)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.card .card__rule { stroke: var(--line); }
 .card .card__dash { stroke: var(--line); stroke-dasharray: 6 5; }
 .card .is-before { --c: var(--line); }
 .card .rope { stroke-width: 2.25; }

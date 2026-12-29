@@ -1083,7 +1083,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 30;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 31;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1232,7 +1232,6 @@
     });
   };
   const HERB_ART = (art, { row }) => {
-    svg('path', { class: 'card__rule', d: 'M24 54h274M24 330h274M24 424h274' }, art);
     svg('path', { class: 'card__dash', d: 'M38 186h84M196 186h84' }, art);
     drawRope(art, 24, 64, BEFORE, 'is-before');
     drawRope(art, 24, 212, row, '');
@@ -1250,7 +1249,6 @@
     }
   };
   const POT_ART = (art, { row }, id) => {
-    svg('path', { class: 'card__rule', d: 'M24 52h276M24 310h276' }, art);
     drawRope(art, 26, 188, row, '', CHARM_OF[id]);
   };
 
@@ -1858,7 +1856,7 @@
     picture(`herb-${herb.id}`, cell);
     cell.dataset.id = herb.id;
     cell.setAttribute('aria-label', `${herb.name}. ${herb.card.props.join('. ')}`);
-    withCard(cell, $('herbs'), { name: herb.name, card: herb.card, pic: `herb-${herb.id}`, className: `card--herb card--${Math.floor(k / 3)}`, height: 505, id: herb.id, draw: HERB_ART });
+    withCard(cell, $('herbs'), { name: herb.name, card: herb.card, pic: `herb-${herb.id}`, className: `card--herb card--${Math.floor(k / 3)}`, height: 532, id: herb.id, draw: HERB_ART });
     draggable(cell, {
       art: () => `herb-${herb.id}`, lift: hideCard,
       drop: (point, done) => {

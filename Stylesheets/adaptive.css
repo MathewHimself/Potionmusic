@@ -41,6 +41,6 @@
   .herbs__grid { left: .75rem; right: .75rem; top: 2.4rem; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; }
   .herbs .cell { width: min(4.2rem, (100vw - 4.2rem) / 5); height: 4.2rem; }
 
-  .card--herb { top: auto; bottom: calc(100% + .75rem); left: 50%; margin-left: -10.125em; font-size: min(1rem, (100dvh - 14rem) / 32); }
+  .card--herb { top: auto; bottom: calc(100% + .75rem); left: 50%; margin-left: -10.125em; font-size: min(1rem, (100dvh - 14rem) / 33.7); }
   .pots .card--pot { left: 0; top: calc(100% + .75rem); font-size: 1rem; }
 }
