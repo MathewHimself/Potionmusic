@@ -1083,7 +1083,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 18;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 19;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1095,6 +1095,21 @@
   };
   const picture = (name, parent, className = '') => { const img = make('img', className, parent); img.src = image(name); img.alt = ''; img.draggable = false; return img; };
   const show = (el, name) => { const src = image(name); if (el.getAttribute('src') !== src) el.src = src; };
+  /* Фон текущего котла грузится сразу, остальные два тихо следом, чтобы смена была мгновенной */
+  const showPlace = (id) => show(document.querySelector(`.place--${id} > img`), `place-${id}`);
+  addEventListener('load', () => setTimeout(() => Object.keys(POTS).forEach(showPlace), 1500));
+
+  /* Живой свет на фонах: место и размер в пикселях рисунка 1536×1024.
+     lamp мерцает на месте (фонари, окна, луна, шляпки грибов), wisp ещё и бродит (огоньки, феи) */
+  const LIGHTS = {
+    copper: { lamp: [[130, 133, 150], [225, 92, 170], [358, 40, 150], [1156, 55, 140], [1341, 97, 170], [1498, 68, 150], [18, 222, 210], [38, 545, 230]] },
+    iron: { lamp: [[225, 475, 190], [1124, 98, 420]], wisp: [[420, 610, 60], [640, 590, 44], [900, 625, 54], [1180, 600, 48], [1330, 640, 60]] },
+    glass: { lamp: [[80, 700, 330], [1455, 760, 330]], wisp: [[250, 560, 46], [430, 470, 38], [610, 640, 44], [980, 560, 40], [1130, 660, 48], [1290, 480, 38], [760, 420, 34]] },
+  };
+  Object.entries(LIGHTS).forEach(([id, kinds]) => Object.entries(kinds).forEach(([kind, list]) => list.forEach(([x, y, size], i) => {
+    const el = make('i', `${kind} ${kind}--${i % 3}`, document.querySelector(`.place--${id}`));
+    Object.assign(el.style, { left: `${(x - size / 2) / 16}em`, top: `${(y - size / 2) / 16}em`, width: `${size / 16}em`, height: `${size / 16}em`, animationDelay: `${-i * 1.7}s` });
+  })));
   const flash = (el, name, ms = 520) => {
     el.classList.remove(name);
     void el.getBoundingClientRect();
@@ -1565,6 +1580,7 @@
   const refresh = () => {
     applyTimbre();
     document.documentElement.dataset.pot = brew.pot;
+    showPlace(brew.pot);
     show($('pot').firstElementChild, `pot-${brew.pot}`);
     show($('pot').lastElementChild, `boil-${brew.pot}`);
     show($('lid').firstElementChild, `lid-${brew.pot}`);
@@ -1623,7 +1639,7 @@
 
   /* Крышку тянут рукой. Чуть сдвинулась с котла, и зелье звучит, вернулась на котёл, и пауза */
   const lid = $('lid');
-  const REST = { x: -16.22, y: 16.97, turn: -65.2 }, OFF = 4.5;       // где лежит снятая крышка и насколько её надо сдвинуть, в em сцены
+  const REST = { x: -16.32, y: 17.54, turn: -65.2, size: .894 }, OFF = 4.5;       // где лежит снятая крышка и насколько её надо сдвинуть, в em сцены
   let pull = null;
   lid.addEventListener('pointerdown', (e) => {
     if (e.button) return;
@@ -1638,7 +1654,8 @@
     lid.classList.add('is-held');
     pull.at = { x: pull.base.x + dx, y: pull.base.y + dy };
     pull.far = Math.hypot(pull.at.x, pull.at.y);
-    lid.style.transform = `translate(${pull.at.x}em, ${pull.at.y}em) rotate(${REST.turn * clamp((pull.far - OFF) / 19, 0, 1)}deg)`;
+    const away = clamp((pull.far - OFF) / 19, 0, 1);
+    lid.style.transform = `translate(${pull.at.x}em, ${pull.at.y}em) rotate(${REST.turn * away}deg) scale(${1 - (1 - REST.size) * away})`;
     /* Пальцу браузер разрешает включить звук, только когда он отпущен */
     if (pull.far > OFF && !open && (e.pointerType === 'mouse' || ready)) ignite();
   });

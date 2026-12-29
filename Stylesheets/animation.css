@@ -1,5 +1,6 @@
 .cell img, .stone__art, .logs img, .heap img, .bucket { transition: transform .15s ease-out; }
 .message { transition: opacity .6s; }
+.place { transition: opacity .7s, visibility .7s; }
 .fire img { transition: opacity .5s, visibility .5s; }
 
 @media (hover: hover) {
@@ -9,6 +10,14 @@
 }
 .cell:active img { transform: scale(.94); }
 .logs:active img, .bucket:active { transform: translateY(.1em); }
+
+/* Свет на фоне. Меняются только прозрачность и сдвиг, и только у видимого фона. Свет мерцает ступеньками, чтобы не перерисовывать экран в каждом кадре */
+[data-pot="copper"] .place--copper .lamp, [data-pot="iron"] .place--iron .lamp, [data-pot="glass"] .place--glass .lamp { animation: flicker var(--beat, 3.4s) infinite steps(5) alternate; }
+[data-pot="iron"] .place--iron .wisp, [data-pot="glass"] .place--glass .wisp { animation: var(--way, wander) var(--beat, 11s) infinite ease-in-out alternate; }
+.lamp--1 { --beat: 4.6s; }
+.lamp--2 { --beat: 2.7s; }
+.wisp--1 { --beat: 14s; --way: wander-back; }
+.wisp--2 { --beat: 9s; }
 
 /* Закрытая крышка подпрыгивает: под ней кипит */
 .lid img { transform-origin: 50% 85%; animation: rattle 2.8s 1s infinite; }
@@ -33,6 +42,20 @@
 .reaction.is-shown { animation: scroll 4.2s ease-out both; }
 .cell.is-friend::after { animation: breathe 1.3s infinite ease-in-out alternate; }
 
+@keyframes flicker { 0% { opacity: .95; } 30% { opacity: .6; } 45% { opacity: .85; } 70% { opacity: .5; } 100% { opacity: 1; } }
+@keyframes wander {
+  0% { opacity: 0; transform: none; }
+  25% { opacity: 1; transform: translate(2.4em, -1.6em); }
+  50% { opacity: .35; transform: translate(4.6em, .4em); }
+  75% { opacity: 1; transform: translate(6.4em, -2.2em); }
+  100% { opacity: .1; transform: translate(9em, -.6em); }
+}
+@keyframes wander-back {
+  0% { opacity: .1; transform: none; }
+  30% { opacity: 1; transform: translate(-2.6em, 1.2em); }
+  60% { opacity: .4; transform: translate(-5em, -1.6em); }
+  100% { opacity: .95; transform: translate(-8em, .8em); }
+}
 @keyframes glow { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: .95; } 100% { opacity: 0; transform: scale(1.5); } }
 @keyframes ring { 0% { opacity: 1; transform: scale(.15); } 100% { opacity: 0; transform: scale(1.6); } }
 @keyframes scroll { 0% { opacity: 0; transform: translateX(-50%) scaleX(.2); } 8% { opacity: 1; transform: translateX(-50%) scaleX(1.04); } 11%, 90% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translate(-50%, -.8rem); } }

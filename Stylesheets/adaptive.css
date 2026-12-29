@@ -17,7 +17,7 @@
 /* Телефон и узкое окно: котёл по центру, поленница и ведро уходят за край, травы лежат снизу в два ряда */
 @media (max-width: 820px) {
   :root { font-size: 16px; }
-  body { background-size: auto 124dvh; }
+  .place { font-size: max(100vw / 96, 124dvh / 64); }
   .scene { font-size: min(100vw / 46, (100dvh - 13.4rem) / 48); bottom: 12.4rem; margin-left: -46.4em; }
   .stones { --gap: 3.75em; --bend: 5em; top: 49.6em; }
   .stone { width: 3.8em; height: 3.3em; margin: -2em 0 0 -1.9em; }

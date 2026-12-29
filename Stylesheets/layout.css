@@ -14,11 +14,11 @@
   --text: "Alegreya", Georgia, serif;
   font-size: clamp(9px, min(1.1111vw, 1.7777dvh), 30px);
 }
-:root[data-pot="iron"] { --brew: #a5c912; --charm: #4b4340; }
+:root[data-pot="iron"] { --brew: #a5c912; --charm: #d8c79c; }
 :root[data-pot="glass"] { --brew: #7b3fe0; --charm: #7a5cd6; }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { background: #f3e8be url("../images/forest.webp") center bottom / cover no-repeat; color: var(--ink); font: 500 1.0625rem/1.3 var(--text); overflow: hidden; }
+body { background: #ecd19a; color: var(--ink); font: 500 1.0625rem/1.3 var(--text); overflow: hidden; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 img { display: block; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
 svg { display: block; }
@@ -28,6 +28,23 @@ svg { display: block; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .glade { position: relative; height: 100dvh; overflow: hidden; }
+
+/* ---------- Места: свой фон у каждого котла ----------
+   Рисунок 1536×1024 накрывает окно от нижнего края. 1em здесь это 16 пикселей рисунка,
+   поэтому дымка и огоньки стоят по его координатам, делённым на 16. */
+
+.place { position: absolute; left: 50%; bottom: 0; font-size: max(100vw / 96, 100dvh / 64); width: 96em; height: 64em; margin-left: -48em; opacity: 0; visibility: hidden; pointer-events: none; overflow: hidden; }
+.place > img { width: 100%; height: 100%; }
+.lamp, .wisp { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 214 110 / .62), rgb(255 190 80 / .22) 45%, transparent); }
+.wisp { background: radial-gradient(closest-side, #fffbe0 8%, rgb(255 226 120 / .75) 22%, rgb(255 210 90 / .2) 52%, transparent); }
+.place--iron .wisp { background: radial-gradient(closest-side, #f4ffd8 8%, rgb(190 240 130 / .75) 22%, rgb(150 220 110 / .2) 52%, transparent); }
+.place--iron .lamp--1 { background: radial-gradient(closest-side, rgb(255 236 170 / .5) 22%, rgb(255 226 150 / .16) 55%, transparent); }
+.place--glass .lamp { background: radial-gradient(closest-side, rgb(236 200 255 / .5), rgb(216 170 255 / .16) 50%, transparent); }
+[data-pot="copper"] .place--copper, [data-pot="iron"] .place--iron, [data-pot="glass"] .place--glass { opacity: 1; visibility: visible; }
+
+/* На тёмном болоте и сиреневом небе подпись другого цвета */
+[data-pot="iron"] .message { color: #efe3bd; }
+[data-pot="glass"] .message { color: var(--ink); }
 
 /* ---------- Поляна ---------- */
 
@@ -80,9 +97,10 @@ svg { display: block; }
 /* Крышка: закрытая стоит на котле, снятая прислонена к нему слева */
 /* Пар стоит между котлом и крышкой: накрытый котёл парит из-за неё */
 .steam { left: 23.94em; top: -2.5em; width: 45em; height: 31em; pointer-events: none; }
-.lid { left: 36.79em; top: 19.69em; width: 19.25em; height: 10.02em; cursor: grab; touch-action: none; }
+/* Крышка чуть шире горла и сидит чуть выше, чтобы края котла из-под неё не выглядывали. Снятая она прежнего размера */
+.lid { left: 35.93em; top: 18.62em; width: 21.18em; height: 11.02em; cursor: grab; touch-action: none; }
 .lid.is-held { z-index: 5; cursor: grabbing; }
-.is-open .lid { transform: translate(-16.22em, 16.97em) rotate(-65.2deg) scale(.984); }
+.is-open .lid { transform: translate(-16.32em, 17.54em) rotate(-65.2deg) scale(.894); }
 
 /* Лунки идут полукругом перед костром, --i это номер шага. В лунке лежит камень или пусто */
 .stones { --gap: 2.62em; --bend: 3.3em; left: 46.4em; top: 49em; }
