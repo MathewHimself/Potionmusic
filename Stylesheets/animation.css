@@ -16,7 +16,10 @@
 .lid.is-nudged img { animation: nudge .45s ease-out; }
 .heap.is-full { animation: nudge .4s ease-out; }
 
-.is-open .fire__flame.is-lit { animation: burn 1.1s infinite ease-in-out alternate; }
+/* Огонь горит всегда, и под накрытым котлом тоже */
+.fire__flame.is-lit { animation: burn 1.1s infinite ease-in-out alternate; }
+.fire { transform-origin: 50% 85%; transition: transform .2s ease-out; }
+.shade--bucket { transition: opacity .2s; }
 .fire.is-fed { animation: flare .5s ease-out; }
 .pot.is-swapped { animation: land .38s cubic-bezier(.2, 1.4, .5, 1); }
 .stone__art { animation: knock .25s ease-out; }

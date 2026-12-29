@@ -971,19 +971,24 @@
     refresh();
   };
   /* Полено поднимает огонь на ступень, вода из ведра опускает. Дрова не прогорают */
-  const feed = () => flyLog().then(() => {
+  /* Полено летит из поленницы или из руки. burn: оно упало в огонь */
+  const feed = (from) => flyLog(from).then(burn);
+  const burn = () => {
     if (voices.live) voices.live.drums.hit(out.props, soon(), HIT.conga, 1, db(LEVEL.thump), .55);
     spray('drop--spark', 743, 690, 10 + brew.fire * 4, [-190, 190], [-420, -160]);
     flash($('fire'), 'is-fed');
     if (brew.fire < HOT) setFire(brew.fire + 1);
-  });
+  };
   const douse = () => {
     if ($('bucket').classList.contains('is-pouring')) return;
-    pour(() => {
-      if (voices.live) { voices.splash.hit(soon(), 1, .12); voices.hiss.hit(soon() + .08, 1, .3); }
-      spray('drop--water', 840, 575, 18, [-260, -60], [-160, 40]);
-      if (brew.fire > 0) setFire(brew.fire - 1);
-    });
+    pour(() => quench(840, 575));
+  };
+  /* Вода попала в огонь. x и y это край ведра */
+  const quench = (x, y) => {
+    if (voices.live) { voices.splash.hit(soon(), 1, .12); voices.hiss.hit(soon() + .08, 1, .3); }
+    const aside = (743 - x) * 1.6;
+    spray('drop--water', x, y, 18, [aside - 100, aside + 100], [-160, 40]);
+    if (brew.fire > 0) setFire(brew.fire - 1);
   };
   const setWave = (i, wave) => {
     remember();
@@ -1078,7 +1083,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 13;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 14;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1138,7 +1143,9 @@
     return arc(ghostOf(`herb-${herb.id}`), a, onScreen(rand(690, 790), 420), 90, [0, -100, -200], [.8, 1, .4], 480)
       .then(() => button.classList.remove('is-held'));
   };
-  const flyLog = () => arc(ghostOf('log', 'ghost ghost--log'), onScreen(500, 470), onScreen(743, 735), 60, [0, 110, 200], [.8, 1, .75], 520);
+  const flyLog = (from) => (from
+    ? arc(ghostOf('log', 'ghost ghost--log'), from, onScreen(743, 735), 20, [-12, 30, 80], [1, 1, .75], 260)
+    : arc(ghostOf('log', 'ghost ghost--log'), onScreen(500, 470), onScreen(743, 735), 60, [0, 110, 200], [.8, 1, .75], 520));
   const flyStone = (a, b, i) => arc(ghostOf(STONE_ART(i), 'ghost ghost--stone'), a, b, 70, [0, 160, 360], [1, 1.1, 1], 420);
   /* Ведро поднимается к огню, наклоняется и возвращается на место */
   const pour = (splash) => {
@@ -1661,8 +1668,83 @@
     el.addEventListener('keydown', (e) => { if (e.code === 'Delete' && coalAt(i) !== '.') takeStone(i); });
   });
 
-  $('logs').addEventListener('click', feed);
-  $('bucket').addEventListener('click', douse);
+  /* Точка окна в координатах макета 1440×900 */
+  const onStage = ({ x, y }) => {
+    const { left, top, width, height } = $('scene').getBoundingClientRect();
+    return { x: (x - left) / width * 1440, y: (y - top) / height * 900 };
+  };
+  /* Рука над костром: пламя вспыхивает ярче и показывает, что сюда можно бросать и лить */
+  const overFire = (point, top) => {
+    const { x, y } = point ? onStage(point) : { x: 0, y: 0 }, on = Math.abs(x - 743) < 170 && y > top && y < 860;
+    $('fire').classList.toggle('is-target', on);
+    return on;
+  };
+
+  const logs = $('logs');
+  draggable(logs, {
+    art: () => 'log', className: 'ghost ghost--log', over: (point) => overFire(point, 520),
+    drop: (point, done) => {
+      const hit = done && overFire(point, 520);
+      overFire(null);
+      if (hit) feed(point);
+      else arc(ghostOf('log', 'ghost ghost--log'), point, onScreen(400, 470), 50, [-12, -6, 0], [1, 1, .8], 320);
+    },
+  });
+  logs.addEventListener('click', () => { if (!logs.dragged) feed(); });
+
+  /* Ведро берут за ручку: в руке она поднята и ведро качается, на земле опущена.
+     Над костром ведро само наклоняется и выливает воду, на место возвращается, когда его отпустят */
+  const bucket = $('bucket'), HANDLE = { x: 997.6, y: 487.2 };        // где на поляне верх поднятой ручки
+  let carry = null;
+  const swing = (to) => { bucket.style.transform = `translate(${to.x}px, ${to.y}px) rotate(${to.turn}deg)`; };
+  bucket.addEventListener('pointerdown', (e) => {
+    if (e.button || bucket.classList.contains('is-pouring') || bucket.classList.contains('is-held')) return;
+    bucket.setPointerCapture(e.pointerId);
+    carry = { x: e.clientX, y: e.clientY, last: e.clientX, turn: 0, up: false, tilted: 0 };
+  });
+  bucket.addEventListener('pointermove', (e) => {
+    if (!carry) return;
+    if (!carry.up) {
+      if (Math.hypot(e.clientX - carry.x, e.clientY - carry.y) <= 8) return;
+      carry.up = true;
+      bucket.classList.add('is-held');
+      if (voices.live) voices.live.drums.hit(out.props, soon(), HIT.rim, 1, db(LEVEL.thump - 8), .7);
+    }
+    const point = { x: e.clientX, y: e.clientY }, home = onScreen(HANDLE.x, HANDLE.y);
+    carry.turn += (clamp((e.clientX - carry.last) * -1.4, -22, 22) - carry.turn) * .25;
+    carry.last = e.clientX;
+    carry.point = point;
+    const side = onStage(point).x < 690 ? 1 : -1;
+    if (overFire(point, 330)) {
+      if (!carry.tilted) { carry.tilted = side; carry.wait = setTimeout(spill, 260); }
+    } else { carry.tilted = 0; clearTimeout(carry.wait); }
+    swing({ x: point.x - home.x, y: point.y - home.y, turn: carry.tilted ? carry.tilted * 62 : carry.turn });
+  });
+  const spill = () => {
+    if (!carry?.tilted) return;
+    const { x, y } = onStage(carry.point);
+    quench(x - carry.tilted * 50, y + 135);                      // край наклонённого ведра
+  };
+  const putDown = () => {
+    if (!carry) return;
+    const { up, wait } = carry;
+    carry = null;
+    clearTimeout(wait);
+    overFire(null);
+    if (!up) return;
+    bucket.dragged = true;
+    setTimeout(() => { bucket.dragged = false; }, 0);
+    const from = getComputedStyle(bucket).transform;
+    bucket.style.transform = '';
+    bucket.animate([{ transform: from }, { transform: 'translateY(-1.6em)', offset: .8 }, { transform: 'none' }], { duration: CALM.matches ? 1 : 420, easing: 'ease-in-out' })
+      .finished.catch(() => {}).then(() => {
+        bucket.classList.remove('is-held');
+        if (voices.live) voices.live.drums.hit(out.props, soon(), HIT.rim, 1, db(LEVEL.thump - 4), .55);
+      });
+  };
+  bucket.addEventListener('pointerup', putDown);
+  bucket.addEventListener('pointercancel', putDown);
+  bucket.addEventListener('click', () => { if (!bucket.dragged && !bucket.classList.contains('is-held')) douse(); });
 
   /* Меню котлов: клик в любом месте раскрывает и сворачивает его, клик по другому котлу меняет котёл */
   const unfold = (on) => { hideCard(); $('pots').classList.toggle('is-wide', on); };
@@ -1784,7 +1866,7 @@
   /* Клавиатура. Коды клавиш не зависят от раскладки, русская тоже подходит */
   const after = (list, value) => list[(list.indexOf(value) + 1) % list.length];
   const KEYS = {
-    KeyF: feed, KeyB: douse, KeyV: () => setPot(after(Object.keys(POTS), brew.pot)),
+    KeyF: () => feed(), KeyB: douse, KeyV: () => setPot(after(Object.keys(POTS), brew.pot)),
     KeyR: tossHandful, KeyN: pourOut, Backspace: undo,
     KeyG: () => setRate(after(RATES, brew.rate)), KeyT: () => setLength(after(LENGTHS, brew.steps.length)), KeyH: () => setEcho((brew.echo + 1) % ECHOES.length),
     KeyY: () => setWave(0, after(WAVE_ORDER, brew.waves[0])), KeyU: () => setWave(1, after(WAVE_ORDER, brew.waves[1])),

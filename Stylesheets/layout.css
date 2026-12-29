@@ -42,12 +42,16 @@ svg { display: block; }
 .shade--pot { left: 33.1em; top: 48em; width: 24.4em; height: 2.1em; }
 
 .heap { left: 36em; top: 20.69em; width: 52.25em; height: 17.44em; clip-path: polygon(2% 95%, 12% 48%, 30% 8%, 45% 6%, 62% 20%, 85% 55%, 98% 95%); cursor: grab; touch-action: none; }
-.logs { left: 5.8em; top: 22.94em; width: 36em; height: 24em; }
-.bucket { left: 57em; top: 34em; width: 13em; height: 13.4em; }
+.logs { left: 5.8em; top: 22.94em; width: 36em; height: 24em; cursor: grab; touch-action: none; }
+.logs.is-held { cursor: grabbing; }
+.bucket { left: 57em; top: 34em; width: 13em; height: 13.4em; cursor: grab; touch-action: none; transform-origin: 5.35em -3.55em; }
 .scene .bucket img { position: absolute; left: -3.56em; top: -4.44em; width: 17.81em; max-width: none; pointer-events: none; }
-.bucket__up, .bucket.is-pouring img { visibility: hidden; }
-.bucket.is-pouring { z-index: 3; }
-.bucket.is-pouring .bucket__up { visibility: visible; }
+/* Стоит на земле: ручка опущена. В руке: поднята */
+.bucket__up, .bucket:is(.is-pouring, .is-held) img { visibility: hidden; }
+.bucket:is(.is-pouring, .is-held) .bucket__up { visibility: visible; }
+.bucket.is-pouring { z-index: 3; transform-origin: 50% 50%; }
+.bucket.is-held { z-index: 5; cursor: grabbing; will-change: transform; }
+.scene:has(.bucket.is-held) .shade--bucket { opacity: 0; }
 
 .pot { will-change: transform; left: 32.69em; top: 22.56em; width: 27.5em; height: 27.5em; pointer-events: none; }
 /* Кипящая часть рисунка: пузыри из гифки лежат точно поверх неподвижного котла */
@@ -67,6 +71,7 @@ svg { display: block; }
 
 .fire { left: 38.62em; top: 34.94em; width: 15.62em; height: 15.62em; pointer-events: none; }
 .fire img { position: absolute; inset: 0; height: 100%; opacity: 0; visibility: hidden; }
+.fire.is-target { transform: scale(1.12); }
 .fire img.is-lit { opacity: 1; visibility: visible; }
 /* Рисунок один, но верх кадра с пламенем дышит, а поленья внизу стоят на месте */
 .fire__logs { mask-image: linear-gradient(transparent 53%, #000 57%); }
