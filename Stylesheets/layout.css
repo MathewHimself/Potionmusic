@@ -34,8 +34,6 @@ svg { display: block; }
    поэтому дымка и огоньки стоят по его координатам, делённым на 16. */
 
 .place { position: absolute; left: 50%; bottom: 0; font-size: max(100vw / 96, 100dvh / 64); width: 96em; height: 64em; margin-left: -48em; opacity: 0; visibility: hidden; pointer-events: none; overflow: hidden; }
-/* Лесная поляна нарисована в других пропорциях, 1440×900 */
-.place--copper { font-size: max(100vw / 90, 100dvh / 56.25); width: 90em; height: 56.25em; margin-left: -45em; }
 /* Болото чуть крупнее экрана и сдвинуто влево: так видны и окно хижины у поленницы, и луна */
 .place--iron { font-size: max(104vw / 96, 104dvh / 64); margin-left: -49.7em; }
 .place > img { width: 100%; height: 100%; }
@@ -43,6 +41,9 @@ svg { display: block; }
 /* Огонёк: белая сердцевина и цветное свечение, как на рисунках */
 .wisp { --glow: #9be32f; background: radial-gradient(closest-side, #fff 13%, transparent 17%), radial-gradient(closest-side, var(--glow) 12%, transparent 88%); }
 .star { position: absolute; background: url("../images/star.svg") center / 100% 100% no-repeat; }
+.place--copper .wisp { background: radial-gradient(closest-side, #fffbe0 10%, rgb(244 196 70 / .85) 30%, rgb(240 190 70 / .3) 58%, transparent); }
+/* Лучи солнца между дубами */
+.ray { position: absolute; transform: rotate(14deg); transform-origin: 50% 0; background: linear-gradient(90deg, transparent, rgb(255 252 226 / .75) 45%, rgb(255 252 226 / .75) 55%, transparent); -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent); }
 .place--iron .lamp--1 { background: radial-gradient(closest-side, rgb(255 236 170 / .5) 22%, rgb(255 226 150 / .16) 55%, transparent); }
 .place--glass .lamp { background: radial-gradient(closest-side, rgb(236 200 255 / .5), rgb(216 170 255 / .16) 50%, transparent); }
 [data-pot="copper"] .place--copper, [data-pot="iron"] .place--iron, [data-pot="glass"] .place--glass { opacity: 1; visibility: visible; }
@@ -52,6 +53,7 @@ svg { display: block; }
 .haze-iron-far, .haze-iron-near { left: 0; width: 192em; height: 26.25em; background-size: 50% 100%; background-repeat: repeat-x; background-position: 0 0; }
 .haze-iron-far { top: 27em; opacity: .55; background-image: url("../images/haze-iron-far.webp"); }
 .haze-iron-near { top: 38em; opacity: .7; background-image: url("../images/haze-iron-near.webp"); }
+.haze-copper { left: 14em; top: 33em; width: 68em; height: 17em; opacity: .7; background-image: url("../images/haze-copper.webp"); }
 .haze-glass { left: 4em; top: 36em; width: 88em; height: 21em; opacity: .7; background-image: url("../images/haze-glass.webp"); }
 .fly { position: absolute; opacity: 0; }
 .fly img { width: 100%; }
@@ -72,9 +74,7 @@ svg { display: block; }
 .shade--bucket { left: 54.25em; top: 46.1em; width: 12.5em; height: 1.9em; }
 .shade--pot { left: 33.1em; top: 48em; width: 24.4em; height: 2.1em; }
 
-.heap { left: 36em; top: 20.69em; width: 52.25em; height: 17.44em; clip-path: polygon(2% 95%, 12% 48%, 30% 8%, 45% 6%, 62% 20%, 85% 55%, 98% 95%); cursor: grab; touch-action: none; }
-/* На болоте и в сиреневом лесу земля начинается ниже, поэтому и камни лежат ниже */
-[data-pot="iron"] .heap, [data-pot="glass"] .heap { top: 25.2em; }
+.heap { left: 36em; top: 25.2em; width: 52.25em; height: 17.44em; clip-path: polygon(2% 95%, 12% 48%, 30% 8%, 45% 6%, 62% 20%, 85% 55%, 98% 95%); cursor: grab; touch-action: none; }
 .logs { left: 5.8em; top: 22.94em; width: 36em; height: 24em; cursor: grab; touch-action: none; }
 .logs.is-held { cursor: grabbing; }
 .bucket { left: 57em; top: 34em; width: 13em; height: 13.4em; cursor: grab; touch-action: none; transform-origin: 5.35em -3.55em; }
@@ -259,7 +259,7 @@ svg { display: block; }
 .dissolving { position: absolute; z-index: 3; left: 12.4rem; top: 3.75rem; width: calc(50vw - 27rem); max-width: 19rem; display: flex; flex-wrap: wrap; gap: .7em .8em; font-size: 1rem; pointer-events: none; }
 /* Много эффектов сразу: кружки мельче, чтобы все поместились между меню котла и верёвкой */
 .dissolving.is-full { font-size: .75rem; }
-.tip { position: fixed; z-index: 8; left: 0; top: 0; width: max-content; max-width: 17.5rem; padding: .85rem 1.1rem .75rem; text-align: center; transform: translateX(-50%); visibility: hidden; pointer-events: none; }
+.tip { position: fixed; z-index: 8; left: 0; top: 0; width: max-content; max-width: 17.5rem; padding: .85rem 1.1rem 1.05rem; text-align: center; text-wrap: balance; transform: translateX(-50%); visibility: hidden; pointer-events: none; }
 .tip.is-shown { visibility: visible; }
 .tip::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("../images/ribbon.svg") center / 100% 100% no-repeat; filter: drop-shadow(0 .2em .2em rgb(30 16 8 / .35)); }
 .tip b { display: block; font: 700 1.25rem/1.2 var(--title); }

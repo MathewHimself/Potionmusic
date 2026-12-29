@@ -7,12 +7,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F3E8BE">
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="Stylesheets/reset.css?v=32" as="style">
-  <link rel="preload" href="Stylesheets/fonts.css?v=32" as="style">
-  <link rel="preload" href="Stylesheets/layout.css?v=32" as="style">
-  <link rel="preload" href="Stylesheets/animation.css?v=32" as="style">
-  <link rel="preload" href="Stylesheets/adaptive.css?v=32" as="style">
-  <link rel="stylesheet" href="Stylesheets/style.css?v=32">
+  <link rel="preload" href="Stylesheets/reset.css?v=33" as="style">
+  <link rel="preload" href="Stylesheets/fonts.css?v=33" as="style">
+  <link rel="preload" href="Stylesheets/layout.css?v=33" as="style">
+  <link rel="preload" href="Stylesheets/animation.css?v=33" as="style">
+  <link rel="preload" href="Stylesheets/adaptive.css?v=33" as="style">
+  <link rel="stylesheet" href="Stylesheets/style.css?v=33">
 </head>
 <body>
   <main class="glade">
@@ -27,11 +27,11 @@
     <section class="scene" id="scene" aria-label="Поляна с котлом">
       <i class="shade shade--logs"></i><i class="shade shade--bucket"></i><i class="shade shade--pot"></i>
 
-      <button class="heap" id="heap" type="button" aria-label="Куча камней: положить камень к костру" title="Возьми камень и положи к костру: это удар барабана"><img src="images/rocks.webp" alt=""></button>
-      <button class="bucket" id="bucket" type="button" aria-label="Ведро: плеснуть воды, огонь тише" title="Возьми ведро и вылей на костёр: огонь и темп на ступень ниже (B)">
+      <button class="heap" id="heap" type="button" aria-label="Куча камней: положить камень к костру"><img src="images/rocks.webp" alt=""></button>
+      <button class="bucket" id="bucket" type="button" aria-label="Ведро: плеснуть воды, огонь тише">
         <img src="images/bucket.webp" alt=""><img class="bucket__up" src="images/bucket-up.webp" alt=""><img class="bucket__water" id="water" alt="">
       </button>
-      <button class="logs" id="logs" type="button" aria-label="Поленница: подбросить полено, огонь сильнее" title="Возьми полено и брось в костёр: огонь и темп на ступень выше (F)">
+      <button class="logs" id="logs" type="button" aria-label="Поленница: подбросить полено, огонь сильнее">
         <img src="images/logs.webp" alt="">
       </button>
 
@@ -78,7 +78,7 @@
   </main>
 
   <!-- Сначала рисуется поляна, Tone.js догружается следом: он нужен только для звука -->
-  <script src="Javascripts/scripts.js?v=32"></script>
-  <script id="tone" fetchpriority="low" src="Javascripts/tone.js?v=32"></script>
+  <script src="Javascripts/scripts.js?v=33"></script>
+  <script id="tone" fetchpriority="low" src="Javascripts/tone.js?v=33"></script>
 </body>
 </html>

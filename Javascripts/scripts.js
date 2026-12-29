@@ -91,6 +91,7 @@
     { name: 'пламя',   bpm: 126, pitch: 1.12, crush: .15, level: 1,  crackle: .45, heat: .8 },
   ];
   const HOT = FIRES.length - 1;
+  const paceOf = ({ bpm }) => `${bpm} ${bpm % 10 > 1 && bpm % 10 < 5 ? 'удара' : 'ударов'} в минуту`;
 
   const WAVES = {
     sine:     { name: 'синус',       gain: 1,   path: 'M4 12c3-11 8-11 11 0s8 11 11 0' },
@@ -967,7 +968,7 @@
   const setFire = (level) => {
     remember();
     brew.fire = level;
-    say(`Огонь: ${FIRES[level].name}, ${FIRES[level].bpm} ударов в минуту`);
+    say(`Огонь: ${FIRES[level].name}, ${paceOf(FIRES[level])}`);
     refresh();
   };
   /* Полено поднимает огонь на ступень, вода из ведра опускает. Дрова не прогорают */
@@ -1083,7 +1084,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 32;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 33;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1100,7 +1101,13 @@
      haze это дымка, fly летит: [рисунок, x, y, ширина, сдвиг по x, сдвиг по y, секунд на круг, начало круга] */
   const ALIVE = false;                                                   // true включает всё движение на фонах
   const PLACES = {
-    copper: {},
+    copper: {
+      haze: ['haze-copper'],
+      ray: [[620, -60, 130, 820], [790, -60, 210, 840], [1000, -60, 110, 800]],
+      wisp: [[560, 440, 30], [700, 330, 24], [900, 380, 28], [1000, 300, 26], [480, 380, 26], [1040, 440, 24]],
+      fly: [['leaf', 1030, 130, 40, -480, 660, 13, 0], ['leaf', 1300, 180, 50, -560, 620, 15, 5], ['leaf', 410, 150, 34, 400, 640, 14, 7], ['leaf', 1420, 370, 44, -620, 430, 13, 10],
+        ['swallow', 330, 390, 84, 860, -130, 26, 0], ['swallow', 290, 430, 58, 860, -150, 26, 1.2]],
+    },
     iron: {
       haze: ['haze-iron-far', 'haze-iron-near'],
       lamp: [[264, 495, 130], [1094, 86, 400], [271, 655, 100], [270, 690, 70], [1080, 690, 220]],
@@ -1117,16 +1124,21 @@
         ['butterfly', 420, 610, 64, 0, 0, 21, 0], ['butterfly', 1040, 500, 50, 0, 0, 23, 8], ['butterfly', 760, 390, 44, 0, 0, 19, 13]],
     },
   };
-  const FLAP = { petal: 'sways', 'petal-2': 'sways', bat: 'flaps', butterfly: 'flaps' };
+  const FLAP = { leaf: 'sways', swallow: 'glides', petal: 'sways', 'petal-2': 'sways', bat: 'flaps', butterfly: 'flaps' };
   const put = (el, x, y, width) => Object.assign(el.style, { left: `${x / 16}em`, top: `${y / 16}em`, width: `${width / 16}em` });
   /* Фон текущего котла собирается сразу, остальные два тихо следом, чтобы смена была мгновенной */
   const showPlace = (id) => {
     const place = document.querySelector(`.place--${id}`);
     if (place.firstElementChild.src) return;
-    show(place.firstElementChild, id === 'copper' ? 'forest' : `place-${id}`);
+    show(place.firstElementChild, `place-${id}`);
     if (!ALIVE) return;
-    const { haze = [], lamp = [], wisp = [], star = [], fly = [] } = PLACES[id];
+    const { haze = [], ray = [], lamp = [], wisp = [], star = [], fly = [] } = PLACES[id];
     haze.forEach((name) => make('i', `haze ${name}`, place));
+    ray.forEach(([x, y, width, height], i) => {
+      const el = make('i', `ray ray--${i}`, place);
+      put(el, x, y, width);
+      el.style.height = `${height / 16}em`;
+    });
     Object.entries({ lamp, wisp, star }).forEach(([kind, list]) => list.forEach(([x, y, size, color], i) => {
       const el = make('i', `${kind} ${kind}--${i % 3}`, place);
       put(el, x - size / 2, y - size / 2, size);
@@ -1610,6 +1622,7 @@
   /* То, что меняется только от действий */
   const refresh = () => {
     applyTimbre();
+    if (told?.thing) explain(told.thing);                              // предмет сменил состояние, подсказка тоже
     document.documentElement.dataset.pot = brew.pot;
     showPlace(brew.pot);
     show($('pot').firstElementChild, `pot-${brew.pot}`);
@@ -1829,6 +1842,56 @@
   bucket.addEventListener('pointerup', putDown);
   bucket.addEventListener('pointercancel', putDown);
   bucket.addEventListener('click', () => { if (!bucket.dragged && !bucket.classList.contains('is-held')) douse(); });
+
+  /* Подсказки у предметов на поляне: что предмет делает со звуком и как им пользоваться.
+     side: с какой стороны от предмета висит плашка, at: над какой его частью (0 слева, 1 справа) */
+  const fireNow = () => `Сейчас ${FIRES[brew.fire].name}, ${paceOf(FIRES[brew.fire])}`;
+  const laid = () => [...Array(BAR).keys()].filter((i) => coalAt(i) !== '.').length;
+  const PIT = {
+    k: ['Барабан', 'Красный камень бьёт в барабан', 'Клик сменит его на ложку. Тяни, чтобы переложить или убрать'],
+    s: ['Ложка', 'Жёлтый камень стучит ложкой по котлу', 'Клик вернёт его в кучу. Тяни, чтобы переложить'],
+    '.': ['Пустая лунка', 'Здесь барабан и ложка молчат', 'Клик положит сюда камень из кучи'],
+  };
+  const explained = [
+    { el: logs, side: 'top', at: .5, lines: () => ['Дрова', brew.fire < HOT ? 'Больше огня, быстрее мелодия' : 'Сильнее огонь уже не станет', fireNow(), 'Перетащи полено в костёр или кликни'] },
+    { el: bucket, side: 'top', at: .4, lines: () => ['Ведро с водой', brew.fire > 0 ? 'Меньше огня, медленнее мелодия' : 'Слабее огонь уже не станет', fireNow(), 'Вылей на костёр или кликни'] },
+    { el: heap, side: 'bottom', at: .78, lines: () => ['Куча камней', 'Камни у костра задают ритм', `У костра ${laid()} из ${BAR}`, laid() < BAR ? 'Перетащи камень к костру или кликни' : 'Лунок больше нет, сначала убери камень'] },
+    ...stones.map((el, i) => ({ el, side: 'top', at: .5, lines: () => { const [name, sound, how] = PIT[coalAt(i)]; return [name, sound, `Доля ${i + 1} из ${BAR}`, how]; } })),
+  ];
+  const explain = (thing) => {
+    hideTip();
+    tip.replaceChildren();
+    const lines = thing.lines();
+    lines.forEach((line, k) => make(k ? 'p' : 'b', k === lines.length - 1 ? 'tip__how' : '', tip, line));
+    told = { thing };
+    const { left, top, width, bottom } = thing.el.getBoundingClientRect(), half = tip.offsetWidth / 2;
+    const x = clamp(left + width * thing.at, half + 8, innerWidth - half - 8);
+    /* камни лежат дугой: плашка встаёт над самым высоким из тех, что под ней */
+    const row = stones.includes(thing.el) ? stones.map((s) => s.getBoundingClientRect()).filter((s) => s.right > x - half && s.left < x + half).map((s) => s.top) : [top];
+    placeTip(x, thing.side === 'top' ? Math.max(8, Math.min(...row) - tip.offsetHeight - 8) : bottom + 8);
+  };
+  let soonTip = null;
+  const hush = () => { clearTimeout(soonTip); if (told?.thing) hideTip(); };
+  explained.forEach((thing) => {
+    const { el } = thing;
+    const later = (wait, then = () => {}) => { clearTimeout(soonTip); soonTip = setTimeout(() => { if (!el.classList.contains('is-held')) { then(); explain(thing); } }, wait); };
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !e.buttons) later(120); });
+    el.addEventListener('pointerleave', hush);
+    el.addEventListener('focus', () => { if (el.matches(':focus-visible')) explain(thing); });
+    el.addEventListener('blur', () => { if (told?.thing === thing) hush(); });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.addEventListener('pointerdown', (e) => {             // на телефоне подсказка открывается долгим касанием
+      el.peeked = false;
+      if (e.pointerType !== 'mouse') later(350, () => { el.peeked = true; });
+    });
+    el.addEventListener('pointermove', () => { if (el.classList.contains('is-held')) hush(); });
+    ['pointerup', 'pointercancel'].forEach((n) => el.addEventListener(n, (e) => {
+      if (e.pointerType !== 'mouse') hush();
+      else if (n === 'pointerup' && el.dragged && el.matches(':hover')) later(500);
+    }));
+    /* касание, которое открыло подсказку, предмет не трогает */
+    el.addEventListener('click', (e) => { if (el.peeked) { el.peeked = false; e.stopImmediatePropagation(); } }, true);
+  });
 
   /* Меню котлов: клик в любом месте раскрывает и сворачивает его, клик по другому котлу меняет котёл */
   const unfold = (on) => { hideCard(); $('pots').classList.toggle('is-wide', on); };
