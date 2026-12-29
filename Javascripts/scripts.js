@@ -1083,7 +1083,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 22;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 23;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1095,60 +1095,6 @@
   };
   const picture = (name, parent, className = '') => { const img = make('img', className, parent); img.src = image(name); img.alt = ''; img.draggable = false; return img; };
   const show = (el, name) => { const src = image(name); if (el.getAttribute('src') !== src) el.src = src; };
-  /* Живой фон: место и размер в пикселях рисунка 1536×1024.
-     lamp мерцает на месте (окно хижины, луна, шляпки грибов), wisp ещё и бродит (огоньки, феи),
-     ray это луч сквозь туман: [x, y, ширина, высота]. haze это дымка, fly летит: [рисунок, x, y, ширина, сдвиг по x, сдвиг по y, секунд на круг, начало круга] */
-  const PLACES = {
-    copper: {
-      haze: ['haze-copper'],
-      ray: [[640, -60, 130, 780], [800, -60, 210, 800], [1010, -60, 110, 760]],
-      wisp: [[560, 440, 30], [700, 330, 24], [900, 380, 28], [1000, 300, 26], [480, 380, 26], [1040, 440, 24]],
-      fly: [['leaf', 1040, 110, 40, -560, 480, 11, 0], ['leaf', 1210, 170, 50, -640, 400, 13, 5], ['leaf', 400, 120, 34, 420, 470, 12, 7], ['leaf', 1290, 90, 44, -760, 500, 15, 10],
-        ['swallow', 330, 390, 84, 860, -130, 26, 0], ['swallow', 290, 430, 58, 860, -150, 26, 1.2]],
-    },
-    iron: {
-      haze: ['haze-iron-far', 'haze-iron-near'],
-      lamp: [[255, 451, 170], [1099, 88, 400]],
-      wisp: [[400, 590, 56], [620, 570, 42], [880, 600, 50], [1180, 560, 46], [1330, 620, 56]],
-      fly: [['bat', 1180, 210, 92, -940, 70, 20, 0], ['bat', 1230, 260, 66, -900, -40, 20, .9], ['bat', 1200, 180, 50, -860, 50, 20, 1.7]],
-    },
-    glass: {
-      haze: ['haze-glass', 'veil-glass'],
-      lamp: [[75, 700, 330], [1465, 785, 330], [185, 915, 170], [1418, 895, 190]],
-      wisp: [[250, 560, 46], [430, 470, 38], [610, 640, 44], [980, 560, 40], [1130, 660, 48], [1290, 480, 38], [760, 420, 34]],
-      fly: [['blossom', 330, 60, 34, 330, 540, 12, 0], ['blossom', 460, 40, 26, 260, 560, 14, 4], ['blossom', 210, 150, 40, 380, 500, 13, 8], ['blossom', 1210, 70, 34, -330, 530, 13, 2], ['blossom', 1090, 40, 24, -240, 560, 15, 6], ['blossom', 1330, 150, 38, -420, 480, 12, 9],
-        ['butterfly', 420, 560, 64, 0, 0, 21, 0], ['butterfly', 1040, 500, 50, 0, 0, 23, 8], ['butterfly', 760, 390, 44, 0, 0, 19, 13]],
-    },
-  };
-  const FLAP = { leaf: 'sways', blossom: 'sways', bat: 'flaps', butterfly: 'flaps', swallow: 'glides' };
-  const put = (el, x, y, width) => Object.assign(el.style, { left: `${x / 16}em`, top: `${y / 16}em`, width: `${width / 16}em` });
-  /* Фон текущего котла собирается сразу, остальные два тихо следом, чтобы смена была мгновенной */
-  const showPlace = (id) => {
-    const place = document.querySelector(`.place--${id}`);
-    if (place.childElementCount > 1) return;
-    show(place.firstElementChild, `place-${id}`);
-    const { haze, lamp = [], wisp = [], ray = [], fly } = PLACES[id];
-    haze.forEach((name) => make('i', `haze ${name}`, place));
-    Object.entries({ lamp, wisp }).forEach(([kind, list]) => list.forEach(([x, y, size], i) => {
-      const el = make('i', `${kind} ${kind}--${i % 3}`, place);
-      put(el, x - size / 2, y - size / 2, size);
-      el.style.height = el.style.width;
-      el.style.animationDelay = `${-i * 1.7}s`;
-    }));
-    ray.forEach(([x, y, width, height], i) => {
-      const el = make('i', `ray ray--${i % 3}`, place);
-      put(el, x, y, width);
-      Object.assign(el.style, { height: `${height / 16}em`, animationDelay: `${-i * 2.3}s` });
-    });
-    fly.forEach(([name, x, y, size, dx, dy, time, start]) => {
-      const el = make('i', `fly fly--${name}`, place), img = picture(`fly-${name}`, el);
-      img.className = `is-${FLAP[name]}`;
-      put(el, x, y, size);
-      el.style.animationDelay = `${start}s`;
-      Object.entries({ '--dx': `${dx / 16}em`, '--dy': `${dy / 16}em`, '--beat': `${time}s` }).forEach((v) => el.style.setProperty(...v));
-    });
-  };
-  addEventListener('load', () => setTimeout(() => Object.keys(POTS).forEach(showPlace), 1500));
   const flash = (el, name, ms = 520) => {
     el.classList.remove(name);
     void el.getBoundingClientRect();
@@ -1577,7 +1523,7 @@
         now.glow += ((last ? 1 : 0) - now.glow) * k;
         now.tint = now.tint.map((v, i) => v + (color[i] - v) * k);
         /* пар мягкий, поэтому половины точек экрана хватает, а на медленном устройстве четверти */
-        if (pace.lag > 24 && now.sharp > .5) { now.sharp -= .25; pace.lag = 16; } else if (pace.lag > 24) { pace.every = 65; document.body.classList.add('is-tired'); }
+        if (pace.lag > 24 && now.sharp > .5) { now.sharp -= .25; pace.lag = 16; } else if (pace.lag > 24) pace.every = 65;
         now.width ||= canvas.offsetWidth;
         const w = Math.round(Math.min(400, now.width * .5) * now.sharp), h = Math.round(w * 31 / 45);
         if (CALM.matches) {                                                     // без движения: один спокойный кадр
@@ -1619,7 +1565,6 @@
   const refresh = () => {
     applyTimbre();
     document.documentElement.dataset.pot = brew.pot;
-    showPlace(brew.pot);
     show($('pot').firstElementChild, `pot-${brew.pot}`);
     show($('pot').lastElementChild, `boil-${brew.pot}`);
     show($('lid').firstElementChild, `lid-${brew.pot}`);
@@ -1678,7 +1623,7 @@
 
   /* Крышку тянут рукой. Чуть сдвинулась с котла, и зелье звучит, вернулась на котёл, и пауза */
   const lid = $('lid');
-  const REST = { x: -16.22, y: 16.97, turn: -65.2, size: .984 }, OFF = 4.5;       // где лежит снятая крышка и насколько её надо сдвинуть, в em сцены
+  const REST = { x: -16.22, y: 16.97, turn: -65.2 }, OFF = 4.5;       // где лежит снятая крышка и насколько её надо сдвинуть, в em сцены
   let pull = null;
   lid.addEventListener('pointerdown', (e) => {
     if (e.button) return;
@@ -1693,8 +1638,7 @@
     lid.classList.add('is-held');
     pull.at = { x: pull.base.x + dx, y: pull.base.y + dy };
     pull.far = Math.hypot(pull.at.x, pull.at.y);
-    const away = clamp((pull.far - OFF) / 19, 0, 1);
-    lid.style.transform = `translate(${pull.at.x}em, ${pull.at.y}em) rotate(${REST.turn * away}deg) scale(${1 - (1 - REST.size) * away})`;
+    lid.style.transform = `translate(${pull.at.x}em, ${pull.at.y}em) rotate(${REST.turn * clamp((pull.far - OFF) / 19, 0, 1)}deg)`;
     /* Пальцу браузер разрешает включить звук, только когда он отпущен */
     if (pull.far > OFF && !open && (e.pointerType === 'mouse' || ready)) ignite();
   });
