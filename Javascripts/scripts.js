@@ -1083,7 +1083,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 25;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 26;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1096,37 +1096,42 @@
   const picture = (name, parent, className = '') => { const img = make('img', className, parent); img.src = image(name); img.alt = ''; img.draggable = false; return img; };
   const show = (el, name) => { const src = image(name); if (el.getAttribute('src') !== src) el.src = src; };
   /* Живой фон: место и размер в пикселях рисунка 1536×1024.
-     lamp мерцает на месте (окно хижины, луна, шляпки грибов), wisp ещё и бродит (огоньки, феи),
+     lamp мерцает на месте (окно хижины, луна, шляпки грибов), wisp ещё и бродит (огоньки, цвет четвёртым), star мигает звёздочкой,
      haze это дымка, fly летит: [рисунок, x, y, ширина, сдвиг по x, сдвиг по y, секунд на круг, начало круга] */
+  const ALIVE = false;                                                   // true включает всё движение на фонах
   const PLACES = {
     copper: {},
     iron: {
       haze: ['haze-iron-far', 'haze-iron-near'],
-      lamp: [[255, 451, 170], [1099, 88, 400]],
-      wisp: [[400, 590, 56], [620, 570, 42], [880, 600, 50], [1180, 560, 46], [1330, 620, 56]],
-      fly: [['bat', 1180, 210, 92, -940, 70, 20, 0], ['bat', 1230, 260, 66, -900, -40, 20, .9], ['bat', 1200, 180, 50, -860, 50, 20, 1.7]],
+      lamp: [[255, 440, 130], [1094, 83, 400]],
+      wisp: [[601, 331, 72], [440, 500, 72], [500, 548, 64], [1104, 469, 72], [1150, 540, 64], [820, 440, 56]],
+      fly: [['bat', 1180, 210, 62, -940, 70, 20, 0], ['bat', 1230, 260, 46, -900, -40, 20, .9], ['bat', 1200, 180, 36, -860, 50, 20, 1.7]],
     },
     glass: {
-      haze: ['haze-glass', 'veil-glass'],
-      lamp: [[75, 700, 330], [1465, 785, 330], [185, 915, 170], [1418, 895, 190]],
-      wisp: [[250, 560, 46], [430, 470, 38], [610, 640, 44], [980, 560, 40], [1130, 660, 48], [1290, 480, 38], [760, 420, 34]],
-      fly: [['blossom', 330, 60, 34, 330, 540, 12, 0], ['blossom', 460, 40, 26, 260, 560, 14, 4], ['blossom', 210, 150, 40, 380, 500, 13, 8], ['blossom', 1210, 70, 34, -330, 530, 13, 2], ['blossom', 1090, 40, 24, -240, 560, 15, 6], ['blossom', 1330, 150, 38, -420, 480, 12, 9],
+      haze: ['haze-glass'],
+      lamp: [[75, 690, 330], [1465, 785, 330], [185, 915, 170], [1420, 895, 190]],
+      wisp: [[550, 445, 76, '#ffe04d'], [261, 470, 72, '#ffd76a'], [931, 320, 68, '#c9b3ff'], [1024, 440, 68, '#f0a8f5'], [1029, 541, 76, '#6fe3c0'], [720, 400, 60, '#ffd76a']],
+      star: [[436, 170, 20], [1059, 153, 28], [254, 329, 18], [643, 281, 28], [935, 296, 36], [457, 341, 18], [756, 362, 20], [1128, 371, 36], [423, 521, 36], [1080, 517, 28], [560, 90, 22], [860, 190, 18]],
+      fly: [['petal', 330, 60, 19, 330, 540, 12, 0], ['petal-2', 460, 60, 15, 260, 540, 14, 4], ['petal', 210, 180, 19, 380, 460, 13, 8], ['petal-2', 380, 120, 16, 420, 480, 15, 11],
+        ['petal', 1210, 70, 19, -330, 530, 13, 2], ['petal-2', 1140, 50, 15, -260, 550, 15, 6], ['petal', 1330, 180, 19, -420, 440, 12, 9], ['petal-2', 1260, 130, 16, -480, 470, 14, 12],
         ['butterfly', 420, 560, 64, 0, 0, 21, 0], ['butterfly', 1040, 500, 50, 0, 0, 23, 8], ['butterfly', 760, 390, 44, 0, 0, 19, 13]],
     },
   };
-  const FLAP = { blossom: 'sways', bat: 'flaps', butterfly: 'flaps' };
+  const FLAP = { petal: 'sways', 'petal-2': 'sways', bat: 'flaps', butterfly: 'flaps' };
   const put = (el, x, y, width) => Object.assign(el.style, { left: `${x / 16}em`, top: `${y / 16}em`, width: `${width / 16}em` });
   /* Фон текущего котла собирается сразу, остальные два тихо следом, чтобы смена была мгновенной */
   const showPlace = (id) => {
     const place = document.querySelector(`.place--${id}`);
     if (place.firstElementChild.src) return;
     show(place.firstElementChild, id === 'copper' ? 'forest' : `place-${id}`);
-    const { haze = [], lamp = [], wisp = [], fly = [] } = PLACES[id];
+    if (!ALIVE) return;
+    const { haze = [], lamp = [], wisp = [], star = [], fly = [] } = PLACES[id];
     haze.forEach((name) => make('i', `haze ${name}`, place));
-    Object.entries({ lamp, wisp }).forEach(([kind, list]) => list.forEach(([x, y, size], i) => {
+    Object.entries({ lamp, wisp, star }).forEach(([kind, list]) => list.forEach(([x, y, size, color], i) => {
       const el = make('i', `${kind} ${kind}--${i % 3}`, place);
       put(el, x - size / 2, y - size / 2, size);
       el.style.height = el.style.width;
+      if (color) el.style.setProperty('--glow', color);
       el.style.animationDelay = `${-i * 1.7}s`;
     }));
     fly.forEach(([name, x, y, size, dx, dy, time, start]) => {
