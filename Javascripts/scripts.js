@@ -1083,7 +1083,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 17;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 18;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1848,7 +1848,7 @@
       'Чем короче нитка, тем выше звук',
       'Тяни вверх или вниз, чтобы сменить ноту. Клик снимет оберег',
     ] : ['Пустой узелок', 'Здесь пауза, мелодия молчит', 'Клик под верёвкой повесит оберег'];
-    const spot = new DOMPoint(x, ROPE.low + 34).matrixTransform(rope.getScreenCTM()), text = lines.join() + i;
+    const text = lines.join() + i;
     if (text !== reader.text || !told?.charm) {
       hideTip();
       tip.replaceChildren();
@@ -1856,7 +1856,11 @@
       reader.text = text;
       told = { charm: true };
     }
-    placeTip(spot.x, spot.y);
+    // плашка висит сразу под оберегом, но не закрывает соседние, которые длиннее
+    const m = rope.getScreenCTM(), half = tip.offsetWidth / 2;
+    const mid = clamp(m.a * x + m.e, half + 8, innerWidth - half - 8);
+    const under = brew.steps.map((s, k) => (s && Math.abs(m.a * placeX(k) + m.e - mid) < half + 8 ? charms[k].y + 14 : 0));
+    placeTip(mid, m.d * (Math.max(end, ...under) + 9) + m.f);
   };
   rope.addEventListener('pointerleave', () => { if (!grab) { reader.on = false; readCharm(); } });
   const hang = (i, row) => {
