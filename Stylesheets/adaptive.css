@@ -19,6 +19,7 @@
   :root { font-size: 16px; }
   .place { font-size: max(100vw / 96, 124dvh / 64); }
   .place--copper { font-size: max(100vw / 90, 124dvh / 56.25); }
+  .place--glass { font-size: max(100vw / 96, 152dvh / 64); }
   .scene { font-size: min(100vw / 46, (100dvh - 13.4rem) / 48); bottom: 12.4rem; margin-left: -46.4em; }
   .stones { --gap: 3.75em; --bend: 5em; top: 49.6em; }
   .stone { width: 3.8em; height: 3.3em; margin: -2em 0 0 -1.9em; }

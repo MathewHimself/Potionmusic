@@ -50,7 +50,7 @@ svg { display: block; }
 .haze-iron-far, .haze-iron-near { left: 0; width: 192em; height: 26.25em; background-size: 50% 100%; background-repeat: repeat-x; background-position: 0 0; }
 .haze-iron-far { top: 25em; opacity: .55; background-image: url("../images/haze-iron-far.webp"); }
 .haze-iron-near { top: 34em; opacity: .7; background-image: url("../images/haze-iron-near.webp"); }
-.haze-glass { left: 4em; top: 27em; width: 88em; height: 21em; opacity: .7; background-image: url("../images/haze-glass.webp"); }
+.haze-glass { left: 4em; top: 36em; width: 88em; height: 21em; opacity: .7; background-image: url("../images/haze-glass.webp"); }
 .fly { position: absolute; opacity: 0; }
 .fly img { width: 100%; }
 
@@ -71,6 +71,8 @@ svg { display: block; }
 .shade--pot { left: 33.1em; top: 48em; width: 24.4em; height: 2.1em; }
 
 .heap { left: 36em; top: 20.69em; width: 52.25em; height: 17.44em; clip-path: polygon(2% 95%, 12% 48%, 30% 8%, 45% 6%, 62% 20%, 85% 55%, 98% 95%); cursor: grab; touch-action: none; }
+/* В сиреневом лесу земля начинается ниже, поэтому и камни лежат ниже */
+[data-pot="glass"] .heap { top: 25.2em; }
 .logs { left: 5.8em; top: 22.94em; width: 36em; height: 24em; cursor: grab; touch-action: none; }
 .logs.is-held { cursor: grabbing; }
 .bucket { left: 57em; top: 34em; width: 13em; height: 13.4em; cursor: grab; touch-action: none; transform-origin: 5.35em -3.55em; }
