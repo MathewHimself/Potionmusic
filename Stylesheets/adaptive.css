@@ -4,14 +4,14 @@
   .pots.is-wide ~ .dissolving { left: 24.3rem; width: 5.8rem; font-size: .56rem; }
 }
 @media (max-width: 1419px) {
-  .pots.is-wide ~ .dissolving { left: 3.2rem; top: 17.6rem; width: 21rem; font-size: .75rem; }
+  .pots.is-wide ~ .dissolving { left: 3.2rem; top: 16rem; width: 21rem; font-size: .75rem; }
 }
 
 /* Узкий экран: справа верёвке мешает меню трав, поэтому она сдвинута левее */
 @media (max-width: 1240px) {
   .line { left: 20.25em; }
   .message { margin-left: -17.75rem; }
-  .dissolving, .pots.is-wide ~ .dissolving { left: auto; right: 1.625rem; top: 29.5rem; width: 19.8rem; max-width: none; justify-content: center; }
+  .dissolving, .pots.is-wide ~ .dissolving { left: auto; right: 1.625rem; top: 26rem; width: 19.8rem; max-width: none; justify-content: center; }
 }
 
 /* Телефон и узкое окно: котёл по центру, поленница и ведро уходят за край, травы лежат снизу в два ряда */
@@ -35,10 +35,10 @@
   .reaction span { font-size: .9375rem; }
 
   .herbs { left: .5rem; right: .5rem; top: auto; bottom: .5rem; width: auto; height: 11.75rem; font-size: 1rem; }
-  .herbs > .title { font-size: 1.375rem; padding-top: .3em; }
+  .herbs > .title { font-size: 1.375rem; }
   .herbs__grid { left: .75rem; right: .75rem; top: 2.4rem; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; }
   .herbs .cell { width: min(4.2rem, (100vw - 4.2rem) / 5); height: 4.2rem; }
 
   .card--herb { top: auto; bottom: calc(100% + .75rem); left: 50%; margin-left: -10.125em; font-size: min(1rem, (100dvh - 14rem) / 32); }
-  .card--pot { left: 0; top: calc(100% + .75rem); font-size: 1rem; }
+  .pots .card--pot { left: 0; top: calc(100% + .75rem); font-size: 1rem; }
 }
