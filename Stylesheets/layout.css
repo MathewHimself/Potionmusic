@@ -17,6 +17,63 @@
 :root[data-pot="iron"] { --brew: #a5c912; --charm: #d8c79c; }
 :root[data-pot="glass"] { --brew: #7b3fe0; --charm: #7a5cd6; }
 
+/* ---------- Цвета меню, карточек, подсказок и кружков: свои у каждого котла ----------
+   ink текст и контуры, note пояснения, line бледные линии, seal печать и то, что изменилось, rim ободок кружка.
+   Пергамент нарисован в images, у чугуна и стекла это те же листы в другом цвете */
+:root {
+  --rim: #ebd7ac;
+  --seal-edge: #5e1708;
+  --seal-mark: #f3d9b0;
+  --sheet-herbs: url("../images/sheet-herbs.svg");
+  --sheet-pot: url("../images/sheet-pot.svg");
+  --sheet-pots: url("../images/sheet-pots.svg");
+  --card-herb: url("../images/card-herb.svg");
+  --card-pot: url("../images/card-pot.svg");
+  --ribbon: url("../images/ribbon.svg");
+  --cell: url("../images/cell.svg");
+  --cell-on: url("../images/cell-on.svg");
+}
+:root[data-pot="iron"] {
+  --sheet-herbs: url("../images/sheet-herbs-iron.svg");
+  --sheet-pot: url("../images/sheet-pot-iron.svg");
+  --sheet-pots: url("../images/sheet-pots-iron.svg");
+  --card-herb: url("../images/card-herb-iron.svg");
+  --card-pot: url("../images/card-pot-iron.svg");
+  --ribbon: url("../images/ribbon-iron.svg");
+  --cell: url("../images/cell-iron.svg");
+  --cell-on: url("../images/cell-on-iron.svg");
+}
+:root[data-pot="glass"] {
+  --sheet-herbs: url("../images/sheet-herbs-glass.svg");
+  --sheet-pot: url("../images/sheet-pot-glass.svg");
+  --sheet-pots: url("../images/sheet-pots-glass.svg");
+  --card-herb: url("../images/card-herb-glass.svg");
+  --card-pot: url("../images/card-pot-glass.svg");
+  --ribbon: url("../images/ribbon-glass.svg");
+  --cell: url("../images/cell-glass.svg");
+  --cell-on: url("../images/cell-on-glass.svg");
+}
+[data-pot="iron"] :is(.sheet, .tip, .reaction, .dissolving) {
+  --ink: #20240f;
+  --note: #343919;
+  --line: #5f673a;
+  --seal: #7c1f0c;
+  --seal-edge: #3f0f05;
+  --seal-mark: #d9dcb4;
+  --rim: #c3c79d;
+  color: var(--ink);
+}
+[data-pot="glass"] :is(.sheet, .tip, .reaction, .dissolving) {
+  --ink: #35204f;
+  --note: #6b4794;
+  --line: #9478b8;
+  --seal: #a01f6e;
+  --seal-edge: #5a0d3c;
+  --seal-mark: #fbe3f3;
+  --rim: #ecdff8;
+  color: var(--ink);
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 body { background: #f3e8be; color: var(--ink); font: 500 1.0625rem/1.3 var(--text); overflow: hidden; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -109,6 +166,8 @@ svg { display: block; }
 .line--charms { pointer-events: none; }
 
 .fire { left: 38.62em; top: 34.94em; width: 15.62em; height: 15.62em; pointer-events: none; }
+/* Мышь замечает только поленья и пламя, остальной кадр пустой */
+.fire::after { content: ""; position: absolute; left: 12%; top: 50%; width: 76%; height: 44%; border-radius: 45% 45% 20% 20%; pointer-events: auto; }
 .fire img { position: absolute; inset: 0; height: 100%; opacity: 0; visibility: hidden; }
 .fire.is-target { transform: scale(1.12); }
 .fire img.is-lit { opacity: 1; visibility: visible; }
@@ -176,7 +235,7 @@ svg { display: block; }
 
 .reaction { left: 50%; top: 15.4rem; z-index: 5; display: flex; align-items: center; gap: .6rem; margin-left: 1.44rem; padding: .7rem 1.4rem .8rem; text-align: center; white-space: nowrap; transform: translateX(-50%); visibility: hidden; }
 .reaction.is-shown { visibility: visible; }
-.reaction::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("../images/ribbon.svg") center / 100% 100% no-repeat; filter: drop-shadow(0 .25em .25em rgb(30 16 8 / .35)); }
+.reaction::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ribbon) center / 100% 100% no-repeat; filter: drop-shadow(0 .25em .25em rgb(30 16 8 / .35)); }
 .reaction img { width: 3.6rem; height: 3.6rem; object-fit: contain; }
 .reaction b { display: block; font: 700 1.75rem/1.15 var(--title); }
 .reaction span { display: block; font: italic 500 1.0625rem/1.3 var(--text); color: var(--note); }
@@ -190,7 +249,7 @@ svg { display: block; }
 .title { font: 700 1.6875em/1.185 var(--title); text-align: center; }
 
 /* Клик в любом месте меню раскрывает или сворачивает его */
-.pots { cursor: pointer; left: 2.88em; top: 3.75em; width: 8.25em; height: calc(4 * var(--gap) + 7.51em); --sheet: url("../images/sheet-pot.svg"); }
+.pots { cursor: pointer; left: 2.88em; top: 3.75em; width: 8.25em; height: calc(4 * var(--gap) + 7.51em); --sheet: var(--sheet-pot); }
 .sheet > .title { position: absolute; left: 0; right: 0; top: var(--gap); line-height: .655; }
 .pots__list { position: absolute; left: 1.25em; top: calc(2 * var(--gap) + 1.105em); display: flex; gap: .625em; }
 .pots__fold { position: absolute; left: 17.375em; top: calc(var(--gap) - .65em); width: 2.625em; height: 2.4em; padding: .5em; display: none; }
@@ -198,23 +257,23 @@ svg { display: block; }
 .pots__list > li { display: none; }
 .pots__list > .is-picked { display: block; }
 /* Раскрытое меню: под заголовком ещё линия, до неё и после неё те же 12 px */
-.pots.is-wide { width: 21em; --sheet: url("../images/sheet-pots.svg"); }
+.pots.is-wide { width: 21em; --sheet: var(--sheet-pots); }
 .pots.is-wide .pots__list > li, .pots.is-wide .pots__fold { display: block; }
 
-.cell { position: relative; display: block; width: 5.75em; height: 5.75em; background: url("../images/cell.svg") center / 100% 100% no-repeat; touch-action: none; }
+.cell { position: relative; display: block; width: 5.75em; height: 5.75em; background: var(--cell) center / 100% 100% no-repeat; touch-action: none; }
 .cell img { position: absolute; inset: 0; margin: auto; width: 80%; height: 80%; object-fit: contain; pointer-events: none; }
-.cell.is-shown, .is-wide .is-picked .cell { background-image: url("../images/cell-on.svg"); }
-.cell.is-friend::after { content: ""; position: absolute; inset: 0; background: url("../images/cell-on.svg") center / 100% 100% no-repeat; z-index: -1; }
+.cell.is-shown, .is-wide .is-picked .cell { background-image: var(--cell-on); }
+.cell.is-friend::after { content: ""; position: absolute; inset: 0; background: var(--cell-on) center / 100% 100% no-repeat; z-index: -1; }
 .cell { z-index: 0; }
 .cell.is-held img { opacity: .35; }
 .pots .cell span { position: absolute; left: -1em; right: -1em; top: 100%; line-height: .655; margin-top: var(--gap); text-align: center; }
 /* Сургучная печать на выбранном котле */
 .seal { position: absolute; right: -.375em; top: -.5em; width: 1.75em; height: 1.75em; display: none; }
 .is-wide .is-picked .seal { display: block; }
-.seal path:first-child { fill: var(--seal); stroke: #5e1708; stroke-width: 1.5; }
-.seal path:last-child { fill: none; stroke: #f3d9b0; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.seal path:first-child { fill: var(--seal); stroke: var(--seal-edge); stroke-width: 1.5; }
+.seal path:last-child { fill: none; stroke: var(--seal-mark); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
 
-.herbs { right: 1.625rem; top: 3.75rem; width: 21em; height: calc(2 * var(--gap) + 21.105em); font-size: .9435rem; --sheet: url("../images/sheet-herbs.svg"); }
+.herbs { right: 1.625rem; top: 3.75rem; width: 21em; height: calc(2 * var(--gap) + 21.105em); font-size: .9435rem; --sheet: var(--sheet-herbs); }
 .herbs__grid { position: absolute; left: 1.25em; top: calc(2 * var(--gap) + 1.105em); display: grid; grid-template-columns: repeat(3, 5.75em); gap: .75em .625em; }
 
 /* Плашка ложится поверх меню, но мышь проходит сквозь неё к соседней траве */
@@ -226,7 +285,7 @@ svg { display: block; }
 .card__props li { display: flex; align-items: center; line-height: 1.4; white-space: nowrap; font-size: 1.0625em; }
 .card__props li::before { content: ""; width: .4em; height: .4em; margin: 0 .75em 0 .1em; background: var(--seal); rotate: 45deg; }
 .card__note { position: absolute; left: 1.68em; right: .5em; font: italic 500 .96875em/1.29 var(--text); color: var(--note); white-space: nowrap; }
-.card--herb { height: 33.25em; --sheet: url("../images/card-herb.svg"); }
+.card--herb { height: 33.25em; --sheet: var(--card-herb); }
 .card--herb .card__pic { left: 7.94em; top: 9.375em; width: 4.125em; height: 4.125em; }
 .card--herb .card__props { top: 21.1em; }
 .card__with { position: absolute; left: 1.8em; top: 30.5em; font: italic 500 .9em/1 var(--text); color: var(--note); }
@@ -239,7 +298,7 @@ svg { display: block; }
 .card--0 { top: 8.82em; }
 .card--1 { top: 15.32em; }
 .card--2 { top: 21.85em; }
-.card--pot { top: 10.23em; height: 26.25em; --sheet: url("../images/card-pot.svg"); }
+.card--pot { top: 10.23em; height: 26.25em; --sheet: var(--card-pot); }
 .is-wide .card--pot { top: 11.04em; }
 .card--pot .card__pic { left: 6.5em; top: 3.875em; width: 7.25em; height: 7.25em; }
 .card--pot .card__props { top: 19.9em; }
@@ -265,7 +324,7 @@ svg { display: block; }
 .dissolving.is-full { font-size: .75rem; }
 .tip { position: fixed; z-index: 8; left: 0; top: 0; width: max-content; max-width: 17.5rem; padding: .85rem 1.1rem 1.05rem; text-align: center; text-wrap: balance; transform: translateX(-50%); visibility: hidden; pointer-events: none; }
 .tip.is-shown { visibility: visible; }
-.tip::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("../images/ribbon.svg") center / 100% 100% no-repeat; filter: drop-shadow(0 .2em .2em rgb(30 16 8 / .35)); }
+.tip::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ribbon) center / 100% 100% no-repeat; filter: drop-shadow(0 .2em .2em rgb(30 16 8 / .35)); }
 .tip b { display: block; font: 700 1.25rem/1.2 var(--title); }
 .tip p { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .15rem; font: 500 1rem/1.2 var(--text); color: var(--note); }
 .tip__how { font-style: italic; }
@@ -277,5 +336,5 @@ svg { display: block; }
 .badge--pair img { inset: auto; width: 42%; height: 42%; }
 .badge--pair img:nth-of-type(1) { left: 12%; top: 18%; }
 .badge--pair img:nth-of-type(2) { right: 12%; bottom: 16%; }
-.badge .badge__edge { fill: #ebd7ac; stroke: #2a170c; stroke-width: 11; }
+.badge .badge__edge { fill: var(--rim); stroke: #2a170c; stroke-width: 11; }
 .badge .badge__left { stroke: var(--amber); }

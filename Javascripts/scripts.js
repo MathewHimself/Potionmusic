@@ -1084,7 +1084,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 35;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 36;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1127,6 +1127,11 @@
   const FLAP = { leaf: 'sways', swallow: 'beats', petal: 'sways', 'petal-2': 'sways', bat: 'beats', butterfly: 'flaps' };
   const put = (el, x, y, width) => Object.assign(el.style, { left: `${x / 16}em`, top: `${y / 16}em`, width: `${width / 16}em` });
   /* Фон текущего котла собирается сразу, остальные два тихо следом, чтобы смена была мгновенной */
+  /* Пергамент чугуна и стекла грузится заранее, чтобы меню меняло цвет вместе с котлом, а не мигало */
+  const sheets = [];
+  const loadSheets = () => ['iron', 'glass'].forEach((id) => ['sheet-herbs', 'sheet-pot', 'sheet-pots', 'card-herb', 'card-pot', 'ribbon', 'cell', 'cell-on'].forEach((name) => {
+    sheets.push(Object.assign(new Image(), { src: `images/${name}-${id}.svg` }));
+  }));
   const showPlace = (id) => {
     const place = document.querySelector(`.place--${id}`);
     if (place.firstElementChild.src) return;
@@ -1154,7 +1159,7 @@
       Object.entries({ '--dx': `${dx / 16}em`, '--dy': `${dy / 16}em`, '--beat': `${time}s` }).forEach((v) => el.style.setProperty(...v));
     });
   };
-  addEventListener('load', () => setTimeout(() => { show($('water'), 'water'); Object.keys(POTS).forEach(showPlace); }, 600));
+  addEventListener('load', () => setTimeout(() => { show($('water'), 'water'); Object.keys(POTS).forEach(showPlace); loadSheets(); }, 600));
   const flash = (el, name, ms = 520) => {
     el.classList.remove(name);
     void el.getBoundingClientRect();
@@ -1844,7 +1849,7 @@
   bucket.addEventListener('click', () => { if (!bucket.dragged && !bucket.classList.contains('is-held')) douse(); });
 
   /* Подсказки у предметов на поляне: что предмет делает со звуком и как им пользоваться.
-     side: с какой стороны от предмета висит плашка, at: над какой его частью (0 слева, 1 справа) */
+     side: с какой стороны от предмета висит плашка, at: над какой его частью (0 слева, 1 справа), by: у чего висит, если не у него самого */
   const fireNow = () => `Сейчас ${FIRES[brew.fire].name}, ${paceOf(FIRES[brew.fire])}`;
   const laid = () => [...Array(BAR).keys()].filter((i) => coalAt(i) !== '.').length;
   const PIT = {
@@ -1852,7 +1857,13 @@
     s: ['Ложка', 'Жёлтый камень стучит ложкой по котлу', 'Клик вернёт его в кучу. Тяни, чтобы переложить'],
     '.': ['Пустая лунка', 'Здесь барабан и ложка молчат', 'Клик положит сюда камень из кучи'],
   };
+  const POT_NAMES = { copper: 'Медный котёл', iron: 'Чугунный котёл', glass: 'Стеклянный котёл' };
+  const aboutPot = () => [POT_NAMES[brew.pot], POTS[brew.pot].card.props[0], 'Брось траву, и мелодия изменится', ...(open ? ['Помешай зелье, и ноты сдвинутся'] : [])];
+  const aboutFire = () => ['Костёр', 'Сильнее огонь, быстрее мелодия', fireNow(), brew.fire === HOT ? 'Зелье кипит и само меняет ноты' : brew.fire ? 'Дрова разжигают его, вода тушит' : 'Подбрось полено, чтобы разгорелся'];
   const explained = [
+    /* котёл и зелье в нём это один предмет: плашка висит на боку котла */
+    ...[$('pot'), $('liquid')].map((el) => ({ el, by: $('pot'), side: 'inside', at: .5, lines: aboutPot })),
+    { el: $('fire'), side: 'top', at: .5, lines: aboutFire },
     { el: lid, get side() { return open ? 'top' : 'bottom'; }, at: .5, lines: () => ['Крышка', ...(open ? ['Котёл открыт, зелье звучит', 'Накрой котёл, и наступит тишина'] : ['Котёл накрыт, зелье молчит', 'Сдвинь её в сторону, и мелодия зазвучит'])] },
     { el: logs, side: 'top', at: .5, lines: () => ['Дрова', brew.fire < HOT ? 'Больше огня, быстрее мелодия' : 'Сильнее огонь уже не станет', fireNow(), 'Перетащи полено в костёр или кликни'] },
     { el: bucket, side: 'top', at: .4, lines: () => ['Ведро с водой', brew.fire > 0 ? 'Меньше огня, медленнее мелодия' : 'Слабее огонь уже не станет', fireNow(), 'Вылей на костёр или кликни'] },
@@ -1865,11 +1876,11 @@
     const lines = thing.lines();
     lines.forEach((line, k) => make(k ? 'p' : 'b', k === lines.length - 1 ? 'tip__how' : '', tip, line));
     told = { thing };
-    const { left, top, width, bottom } = thing.el.getBoundingClientRect(), half = tip.offsetWidth / 2;
+    const { left, top, width, height, bottom } = (thing.by || thing.el).getBoundingClientRect(), half = tip.offsetWidth / 2;
     const x = clamp(left + width * thing.at, half + 8, innerWidth - half - 8);
     /* камни лежат дугой: плашка встаёт над самым высоким из тех, что под ней */
     const row = stones.includes(thing.el) ? stones.map((s) => s.getBoundingClientRect()).filter((s) => s.right > x - half && s.left < x + half).map((s) => s.top) : [top];
-    placeTip(x, thing.side === 'top' ? Math.max(8, Math.min(...row) - tip.offsetHeight - 8) : bottom + 8);
+    placeTip(x, { top: Math.max(8, Math.min(...row) - tip.offsetHeight - 8), bottom: bottom + 8, inside: top + height * .3 }[thing.side]);
   };
   let soonTip = null;
   const hush = () => { clearTimeout(soonTip); if (told?.thing) hideTip(); };
@@ -2030,10 +2041,11 @@
   liquid.addEventListener('pointerdown', (e) => {
     if (e.button) return;
     liquid.setPointerCapture(e.pointerId);
-    twirl = { angle: angleAt(e), sum: 0, turned: false };
+    twirl = { angle: angleAt(e), sum: 0, turned: false, x: e.clientX, y: e.clientY };
   });
   liquid.addEventListener('pointermove', (e) => {
     if (!twirl) return;
+    if (Math.hypot(e.clientX - twirl.x, e.clientY - twirl.y) > 8) liquid.classList.add('is-held');
     const a = angleAt(e);
     twirl.sum += Math.atan2(Math.sin(a - twirl.angle), Math.cos(a - twirl.angle));
     twirl.angle = a;
@@ -2044,7 +2056,7 @@
       twirl.turned = true;
     }
   });
-  const letGo = () => { twirl = null; };
+  const letGo = () => { twirl = null; liquid.classList.remove('is-held'); };
   liquid.addEventListener('pointerup', letGo);
   liquid.addEventListener('pointercancel', letGo);
 
