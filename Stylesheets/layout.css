@@ -38,11 +38,13 @@ svg { display: block; }
 .lamp, .wisp { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 214 110 / .62), rgb(255 190 80 / .22) 45%, transparent); }
 .wisp { background: radial-gradient(closest-side, #fffbe0 8%, rgb(255 226 120 / .75) 22%, rgb(255 210 90 / .2) 52%, transparent); }
 .place--iron .wisp { background: radial-gradient(closest-side, #f4ffd8 8%, rgb(190 240 130 / .75) 22%, rgb(150 220 110 / .2) 52%, transparent); }
+.place--copper .wisp { background: radial-gradient(closest-side, #fffbe0 10%, rgb(244 196 70 / .85) 30%, rgb(240 190 70 / .3) 58%, transparent); }
 .place--iron .lamp--1 { background: radial-gradient(closest-side, rgb(255 236 170 / .5) 22%, rgb(255 226 150 / .16) 55%, transparent); }
 .place--glass .lamp { background: radial-gradient(closest-side, rgb(236 200 255 / .5), rgb(216 170 255 / .16) 50%, transparent); }
 [data-pot="copper"] .place--copper, [data-pot="iron"] .place--iron, [data-pot="glass"] .place--glass { opacity: 1; visibility: visible; }
 
 /* Дымка: у болота две полосы, которые стыкуются сами с собой, у остальных одно облако, которое плавает туда и обратно */
+.ray { position: absolute; transform: rotate(14deg); transform-origin: 50% 0; background: linear-gradient(90deg, transparent, rgb(255 252 226 / .75) 45%, rgb(255 252 226 / .75) 55%, transparent); -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent); }
 .haze { position: absolute; background: center / 100% 100% no-repeat; }
 .haze-copper { left: 16em; top: 27.5em; width: 68em; height: 17em; opacity: .7; background-image: url("../images/haze-copper.webp"); }
 .haze-iron-far, .haze-iron-near { left: 0; width: 192em; height: 26.25em; background-size: 50% 100%; background-repeat: repeat-x; background-position: 0 0; }

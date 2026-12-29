@@ -1083,7 +1083,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 21;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 22;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1097,22 +1097,24 @@
   const show = (el, name) => { const src = image(name); if (el.getAttribute('src') !== src) el.src = src; };
   /* Живой фон: место и размер в пикселях рисунка 1536×1024.
      lamp мерцает на месте (окно хижины, луна, шляпки грибов), wisp ещё и бродит (огоньки, феи),
-     haze это дымка, fly летит: [рисунок, x, y, ширина, сдвиг по x, сдвиг по y, секунд на круг, начало круга] */
+     ray это луч сквозь туман: [x, y, ширина, высота]. haze это дымка, fly летит: [рисунок, x, y, ширина, сдвиг по x, сдвиг по y, секунд на круг, начало круга] */
   const PLACES = {
     copper: {
       haze: ['haze-copper'],
+      ray: [[640, -60, 130, 780], [800, -60, 210, 800], [1010, -60, 110, 760]],
+      wisp: [[560, 440, 30], [700, 330, 24], [900, 380, 28], [1000, 300, 26], [480, 380, 26], [1040, 440, 24]],
       fly: [['leaf', 1040, 110, 40, -560, 480, 11, 0], ['leaf', 1210, 170, 50, -640, 400, 13, 5], ['leaf', 400, 120, 34, 420, 470, 12, 7], ['leaf', 1290, 90, 44, -760, 500, 15, 10],
         ['swallow', 330, 390, 84, 860, -130, 26, 0], ['swallow', 290, 430, 58, 860, -150, 26, 1.2]],
     },
     iron: {
       haze: ['haze-iron-far', 'haze-iron-near'],
-      lamp: [[225, 475, 190], [1124, 98, 420]],
-      wisp: [[420, 610, 60], [640, 590, 44], [900, 625, 54], [1180, 600, 48], [1330, 640, 60]],
+      lamp: [[255, 451, 170], [1099, 88, 400]],
+      wisp: [[400, 590, 56], [620, 570, 42], [880, 600, 50], [1180, 560, 46], [1330, 620, 56]],
       fly: [['bat', 1180, 210, 92, -940, 70, 20, 0], ['bat', 1230, 260, 66, -900, -40, 20, .9], ['bat', 1200, 180, 50, -860, 50, 20, 1.7]],
     },
     glass: {
       haze: ['haze-glass', 'veil-glass'],
-      lamp: [[80, 700, 330], [1455, 760, 330]],
+      lamp: [[75, 700, 330], [1465, 785, 330], [185, 915, 170], [1418, 895, 190]],
       wisp: [[250, 560, 46], [430, 470, 38], [610, 640, 44], [980, 560, 40], [1130, 660, 48], [1290, 480, 38], [760, 420, 34]],
       fly: [['blossom', 330, 60, 34, 330, 540, 12, 0], ['blossom', 460, 40, 26, 260, 560, 14, 4], ['blossom', 210, 150, 40, 380, 500, 13, 8], ['blossom', 1210, 70, 34, -330, 530, 13, 2], ['blossom', 1090, 40, 24, -240, 560, 15, 6], ['blossom', 1330, 150, 38, -420, 480, 12, 9],
         ['butterfly', 420, 560, 64, 0, 0, 21, 0], ['butterfly', 1040, 500, 50, 0, 0, 23, 8], ['butterfly', 760, 390, 44, 0, 0, 19, 13]],
@@ -1125,7 +1127,7 @@
     const place = document.querySelector(`.place--${id}`);
     if (place.childElementCount > 1) return;
     show(place.firstElementChild, `place-${id}`);
-    const { haze, lamp = [], wisp = [], fly } = PLACES[id];
+    const { haze, lamp = [], wisp = [], ray = [], fly } = PLACES[id];
     haze.forEach((name) => make('i', `haze ${name}`, place));
     Object.entries({ lamp, wisp }).forEach(([kind, list]) => list.forEach(([x, y, size], i) => {
       const el = make('i', `${kind} ${kind}--${i % 3}`, place);
@@ -1133,6 +1135,11 @@
       el.style.height = el.style.width;
       el.style.animationDelay = `${-i * 1.7}s`;
     }));
+    ray.forEach(([x, y, width, height], i) => {
+      const el = make('i', `ray ray--${i % 3}`, place);
+      put(el, x, y, width);
+      Object.assign(el.style, { height: `${height / 16}em`, animationDelay: `${-i * 2.3}s` });
+    });
     fly.forEach(([name, x, y, size, dx, dy, time, start]) => {
       const el = make('i', `fly fly--${name}`, place), img = picture(`fly-${name}`, el);
       img.className = `is-${FLAP[name]}`;
