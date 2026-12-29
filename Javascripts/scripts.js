@@ -1084,7 +1084,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 34;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 35;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1106,7 +1106,7 @@
       ray: [[620, -60, 130, 820], [790, -60, 210, 840], [1000, -60, 110, 800]],
       wisp: [[560, 440, 30], [700, 330, 24], [900, 380, 28], [1000, 300, 26], [480, 380, 26], [1040, 440, 24]],
       fly: [['leaf', 1030, 130, 40, -480, 660, 13, 0], ['leaf', 1300, 180, 50, -560, 620, 15, 5], ['leaf', 410, 150, 34, 400, 640, 14, 7], ['leaf', 1420, 370, 44, -620, 430, 13, 10],
-        ['swallow', 330, 390, 84, 860, -130, 26, 0], ['swallow', 290, 430, 58, 860, -150, 26, 1.2]],
+        ['swallow', -120, 400, 100, 1700, -90, 25, 0], ['swallow', -90, 420, 70, 1680, -120, 25, 1.3]],
     },
     iron: {
       haze: ['haze-iron-far', 'haze-iron-near'],
@@ -1124,7 +1124,7 @@
         ['butterfly', 420, 610, 64, 0, 0, 21, 0], ['butterfly', 1040, 500, 50, 0, 0, 23, 8], ['butterfly', 760, 390, 44, 0, 0, 19, 13]],
     },
   };
-  const FLAP = { leaf: 'sways', swallow: 'glides', petal: 'sways', 'petal-2': 'sways', bat: 'beats', butterfly: 'flaps' };
+  const FLAP = { leaf: 'sways', swallow: 'beats', petal: 'sways', 'petal-2': 'sways', bat: 'beats', butterfly: 'flaps' };
   const put = (el, x, y, width) => Object.assign(el.style, { left: `${x / 16}em`, top: `${y / 16}em`, width: `${width / 16}em` });
   /* Фон текущего котла собирается сразу, остальные два тихо следом, чтобы смена была мгновенной */
   const showPlace = (id) => {

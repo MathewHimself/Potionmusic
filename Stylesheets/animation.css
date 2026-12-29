@@ -33,13 +33,12 @@
 
 /* Что летит: сам предмет движется по пути, рисунок внутри качается или машет крыльями */
 [data-pot="copper"] .place--copper .fly, [data-pot="iron"] .place--iron .fly, [data-pot="glass"] .place--glass .fly { animation: fall var(--beat) infinite linear; }
-[data-pot="copper"] .place--copper .fly--swallow { animation-name: pass; }
-[data-pot="iron"] .place--iron .fly--bat { animation-name: prowl; }
+[data-pot="copper"] .place--copper .fly--swallow, [data-pot="iron"] .place--iron .fly--bat { animation-name: prowl; }
 [data-pot="glass"] .place--glass .fly--butterfly { animation-name: flutter; }
 [data-pot="copper"] .place--copper .is-sways, [data-pot="glass"] .place--glass .is-sways { animation: sway 2.6s infinite ease-in-out alternate; }
 [data-pot="iron"] .place--iron .is-beats { animation: wings .48s infinite steps(16); }
 [data-pot="glass"] .place--glass .is-flaps { animation: flap .28s infinite ease-in-out alternate; }
-[data-pot="copper"] .place--copper .is-glides { animation: glide 1.9s infinite ease-in-out alternate; }
+[data-pot="copper"] .place--copper .is-beats { animation: wings .4s infinite steps(20); }
 
 /* Устройство не успевает: фон остаётся, но замирает */
 .is-tired .place > i, .is-tired .place > i > img { animation: none !important; }
@@ -68,11 +67,9 @@
 .cell.is-friend::after { animation: breathe 1.3s infinite ease-in-out alternate; }
 
 @keyframes beam { from { opacity: .15; transform: rotate(12deg); } to { opacity: .85; transform: rotate(16deg); } }
-@keyframes glide { from { transform: rotate(-7deg); } to { transform: rotate(5deg) scaleY(.86); } }
 @keyframes roam { from { transform: translateX(-5em); } to { transform: translateX(5em); } }
 @keyframes creep { to { transform: translateX(-50%); } }
 @keyframes fall { 0% { opacity: 0; transform: none; } 10%, 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
-@keyframes pass { 0% { opacity: 0; transform: none; } 4%, 44% { opacity: 1; } 50%, 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
 @keyframes prowl {
   0% { opacity: 1; transform: none; }
   15% { transform: translate(calc(var(--dx) * .22), calc(var(--dy) * .2 + 2.6em)) scale(.94); }
