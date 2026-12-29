@@ -19,6 +19,25 @@
 .wisp--1 { --beat: 14s; --way: wander-back; }
 .wisp--2 { --beat: 9s; }
 
+/* Дымка. Двигаются готовые картинки, рисовать заново ничего не нужно */
+[data-pot="copper"] .place--copper .haze-copper, [data-pot="glass"] .place--glass .haze-glass { animation: roam 32s infinite ease-in-out alternate; }
+[data-pot="copper"] .place--copper .smoke-copper { animation: rise 9s infinite ease-in-out alternate; }
+[data-pot="iron"] .place--iron .haze-iron-far { animation: creep 90s infinite linear reverse; }
+[data-pot="iron"] .place--iron .haze-iron-near { animation: creep 64s infinite linear; }
+[data-pot="glass"] .place--glass .veil-glass { animation: veil 20s infinite ease-in-out alternate; }
+
+/* Что летит: сам предмет движется по пути, рисунок внутри качается или машет крыльями */
+[data-pot="copper"] .place--copper .fly, [data-pot="iron"] .place--iron .fly, [data-pot="glass"] .place--glass .fly { animation: fall var(--beat) infinite linear; }
+[data-pot="copper"] .place--copper .fly--swallow, [data-pot="iron"] .place--iron .fly--bat { animation-name: pass; }
+[data-pot="glass"] .place--glass .fly--butterfly { animation-name: flutter; }
+[data-pot="copper"] .place--copper .is-sways, [data-pot="glass"] .place--glass .is-sways { animation: sway 2.6s infinite ease-in-out alternate; }
+[data-pot="iron"] .place--iron .is-flaps { animation: flap .22s infinite ease-in-out alternate; }
+[data-pot="glass"] .place--glass .is-flaps { animation: flap .28s infinite ease-in-out alternate; }
+[data-pot="copper"] .place--copper .is-glides { animation: glide 1.9s infinite ease-in-out alternate; }
+
+/* Устройство не успевает: фон остаётся, но замирает */
+.is-tired .place > i, .is-tired .place > i > img { animation: none !important; }
+
 /* Закрытая крышка подпрыгивает: под ней кипит */
 .lid img { transform-origin: 50% 85%; animation: rattle 2.8s 1s infinite; }
 .is-open .lid img, .lid.is-held img { animation: none; }
@@ -42,6 +61,22 @@
 .reaction.is-shown { animation: scroll 4.2s ease-out both; }
 .cell.is-friend::after { animation: breathe 1.3s infinite ease-in-out alternate; }
 
+@keyframes roam { from { transform: translateX(-5em); } to { transform: translateX(5em); } }
+@keyframes creep { to { transform: translateX(-50%); } }
+@keyframes rise { from { opacity: .6; transform: scaleX(.94) translateY(.4em); } to { opacity: .95; transform: scaleX(1.12) translateY(-.4em); } }
+@keyframes veil { from { opacity: .3; transform: translate(-4em, .8em) rotate(-2.5deg); } to { opacity: 1; transform: translate(4em, -1.6em) rotate(2.5deg); } }
+@keyframes fall { 0% { opacity: 0; transform: none; } 10%, 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+@keyframes pass { 0% { opacity: 0; transform: none; } 4%, 44% { opacity: 1; } 50%, 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+@keyframes flutter {
+  0%, 100% { opacity: 1; transform: translate(-11em, 0) rotate(8deg); }
+  20% { opacity: 1; transform: translate(-4em, -4em) rotate(14deg); }
+  45% { opacity: 1; transform: translate(10em, -1.5em) rotate(4deg); }
+  60% { opacity: 1; transform: translate(11em, 2.5em) rotate(-10deg); }
+  80% { opacity: 1; transform: translate(0, 4em) rotate(-14deg); }
+}
+@keyframes sway { from { transform: translateX(-1.6em) rotate(-65deg); } to { transform: translateX(1.6em) rotate(65deg); } }
+@keyframes flap { to { transform: scaleX(.42); } }
+@keyframes glide { from { transform: rotate(-7deg); } to { transform: rotate(5deg) scaleY(.86); } }
 @keyframes flicker { 0% { opacity: .95; } 30% { opacity: .6; } 45% { opacity: .85; } 70% { opacity: .5; } 100% { opacity: 1; } }
 @keyframes wander {
   0% { opacity: 0; transform: none; }
@@ -81,5 +116,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
-  .pot__boil { display: none; }
+  .pot__boil, .fly { display: none; }
 }

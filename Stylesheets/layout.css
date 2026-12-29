@@ -42,6 +42,18 @@ svg { display: block; }
 .place--glass .lamp { background: radial-gradient(closest-side, rgb(236 200 255 / .5), rgb(216 170 255 / .16) 50%, transparent); }
 [data-pot="copper"] .place--copper, [data-pot="iron"] .place--iron, [data-pot="glass"] .place--glass { opacity: 1; visibility: visible; }
 
+/* Дымка: у болота две полосы, которые стыкуются сами с собой, у остальных одно облако, которое плавает туда и обратно */
+.haze { position: absolute; background: center / 100% 100% no-repeat; }
+.haze-copper { left: 16em; top: 27.5em; width: 68em; height: 17em; opacity: .7; background-image: url("../images/haze-copper.webp"); }
+.smoke-copper { left: 31.25em; top: 24.7em; width: 9.4em; height: 14.1em; transform-origin: 48% 100%; background-image: url("../images/smoke-copper.webp"); }
+.haze-iron-far, .haze-iron-near { left: 0; width: 192em; height: 26.25em; background-size: 50% 100%; background-repeat: repeat-x; background-position: 0 0; }
+.haze-iron-far { top: 25em; opacity: .55; background-image: url("../images/haze-iron-far.webp"); }
+.haze-iron-near { top: 34em; opacity: .7; background-image: url("../images/haze-iron-near.webp"); }
+.haze-glass { left: 4em; top: 27em; width: 88em; height: 21em; opacity: .7; background-image: url("../images/haze-glass.webp"); }
+.veil-glass { left: 7.4em; top: 18em; width: 81em; height: 27em; background-image: url("../images/veil-glass.webp"); }
+.fly { position: absolute; opacity: 0; }
+.fly img { width: 100%; }
+
 /* На тёмном болоте и сиреневом небе подпись другого цвета */
 [data-pot="iron"] .message { color: #efe3bd; }
 [data-pot="glass"] .message { color: var(--ink); }
