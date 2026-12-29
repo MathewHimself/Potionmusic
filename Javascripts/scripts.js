@@ -1083,7 +1083,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 24;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 25;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1137,7 +1137,7 @@
       Object.entries({ '--dx': `${dx / 16}em`, '--dy': `${dy / 16}em`, '--beat': `${time}s` }).forEach((v) => el.style.setProperty(...v));
     });
   };
-  addEventListener('load', () => setTimeout(() => Object.keys(POTS).forEach(showPlace), 1500));
+  addEventListener('load', () => setTimeout(() => { show($('water'), 'water'); Object.keys(POTS).forEach(showPlace); }, 600));
   const flash = (el, name, ms = 520) => {
     el.classList.remove(name);
     void el.getBoundingClientRect();
@@ -1779,7 +1779,7 @@
   bucket.addEventListener('pointerdown', (e) => {
     if (e.button || bucket.classList.contains('is-pouring') || bucket.classList.contains('is-held')) return;
     bucket.setPointerCapture(e.pointerId);
-    carry = { x: e.clientX, y: e.clientY, last: e.clientX, turn: 0, up: false, tilted: 0 };
+    carry = { x: e.clientX, y: e.clientY, last: e.clientX, turn: 0, up: false, tilted: 0, slip: 1 };
   });
   bucket.addEventListener('pointermove', (e) => {
     if (!carry) return;
@@ -1797,7 +1797,9 @@
     if (overFire(point, 330)) {
       if (!carry.tilted) { carry.tilted = side; carry.wait = setTimeout(spill, 260); }
     } else { carry.tilted = 0; clearTimeout(carry.wait); }
-    swing({ x: point.x - home.x, y: point.y - home.y, turn: carry.tilted ? carry.tilted * 62 : carry.turn });
+    /* ведро взяли не за ручку: оно не прыгает к руке, а перевисает на ручку, пока рука проходит первые 160 пикселей */
+    carry.slip = Math.min(carry.slip, Math.max(0, 1 - Math.hypot(point.x - carry.x, point.y - carry.y) / 160));
+    swing({ x: point.x - home.x + (home.x - carry.x) * carry.slip, y: point.y - home.y + (home.y - carry.y) * carry.slip, turn: carry.tilted ? carry.tilted * 62 : carry.turn });
   });
   const spill = () => {
     if (!carry?.tilted) return;

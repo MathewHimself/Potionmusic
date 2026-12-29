@@ -113,5 +113,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
-  .pot__boil, .fly { display: none; }
+  .pot__boil, .bucket__water, .fly { display: none; }
 }

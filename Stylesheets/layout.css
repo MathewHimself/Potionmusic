@@ -75,8 +75,10 @@ svg { display: block; }
 .logs.is-held { cursor: grabbing; }
 .bucket { left: 57em; top: 34em; width: 13em; height: 13.4em; cursor: grab; touch-action: none; transform-origin: 5.35em -3.55em; }
 .scene .bucket img { position: absolute; left: -3.56em; top: -4.44em; width: 17.81em; max-width: none; pointer-events: none; }
+/* Живая вода из гифки лежит точно поверх нарисованной, и на земле, и в руке */
+.scene .bucket .bucket__water { left: 0.027em; top: 2.192em; width: 10.330em; }
 /* Стоит на земле: ручка опущена. В руке: поднята */
-.bucket__up, .bucket:is(.is-pouring, .is-held) img { visibility: hidden; }
+.bucket__up, .bucket:is(.is-pouring, .is-held) img:first-child { visibility: hidden; }
 .bucket:is(.is-pouring, .is-held) .bucket__up { visibility: visible; }
 .bucket.is-pouring { z-index: 3; transform-origin: 50% 50%; }
 .bucket.is-held { z-index: 5; cursor: grabbing; will-change: transform; }
