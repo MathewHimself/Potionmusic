@@ -192,9 +192,7 @@ svg { display: block; }
 .pots__list > li { display: none; }
 .pots__list > .is-picked { display: block; }
 /* Раскрытое меню: под заголовком ещё линия, до неё и после неё те же 12 px */
-.pots.is-wide { width: 21em; height: calc(5 * var(--gap) + 7.51em + 1px); --sheet: url("../images/sheet-pots.svg"); }
-.pots.is-wide::after { content: ""; position: absolute; left: 1.375em; right: 1.375em; top: calc(2 * var(--gap) + 1.105em); height: 1px; background: var(--line); }
-.pots.is-wide .pots__list { top: calc(3 * var(--gap) + 1.105em + 1px); }
+.pots.is-wide { width: 21em; --sheet: url("../images/sheet-pots.svg"); }
 .pots.is-wide .pots__list > li, .pots.is-wide .pots__fold { display: block; }
 
 .cell { position: relative; display: block; width: 5.75em; height: 5.75em; background: url("../images/cell.svg") center / 100% 100% no-repeat; touch-action: none; }
