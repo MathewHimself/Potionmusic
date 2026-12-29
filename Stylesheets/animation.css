@@ -33,10 +33,11 @@
 
 /* Что летит: сам предмет движется по пути, рисунок внутри качается или машет крыльями */
 [data-pot="copper"] .place--copper .fly, [data-pot="iron"] .place--iron .fly, [data-pot="glass"] .place--glass .fly { animation: fall var(--beat) infinite linear; }
-[data-pot="copper"] .place--copper .fly--swallow, [data-pot="iron"] .place--iron .fly--bat { animation-name: pass; }
+[data-pot="copper"] .place--copper .fly--swallow { animation-name: pass; }
+[data-pot="iron"] .place--iron .fly--bat { animation-name: prowl; }
 [data-pot="glass"] .place--glass .fly--butterfly { animation-name: flutter; }
 [data-pot="copper"] .place--copper .is-sways, [data-pot="glass"] .place--glass .is-sways { animation: sway 2.6s infinite ease-in-out alternate; }
-[data-pot="iron"] .place--iron .is-flaps { animation: flap .22s infinite ease-in-out alternate; }
+[data-pot="iron"] .place--iron .is-beats { animation: wings .48s infinite steps(16); }
 [data-pot="glass"] .place--glass .is-flaps { animation: flap .28s infinite ease-in-out alternate; }
 [data-pot="copper"] .place--copper .is-glides { animation: glide 1.9s infinite ease-in-out alternate; }
 
@@ -72,6 +73,14 @@
 @keyframes creep { to { transform: translateX(-50%); } }
 @keyframes fall { 0% { opacity: 0; transform: none; } 10%, 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
 @keyframes pass { 0% { opacity: 0; transform: none; } 4%, 44% { opacity: 1; } 50%, 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+@keyframes prowl {
+  0% { opacity: 1; transform: none; }
+  15% { transform: translate(calc(var(--dx) * .22), calc(var(--dy) * .2 + 2.6em)) scale(.94); }
+  30% { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5 - 2.2em)) scale(.86); }
+  45% { transform: translate(calc(var(--dx) * .76), calc(var(--dy) * .8 + 1.4em)) scale(.8); }
+  60%, 100% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(.74); }
+}
+@keyframes wings { to { transform: translateX(-100%); } }
 @keyframes flutter {
   0%, 100% { opacity: 1; transform: translate(-11em, 0) rotate(8deg); }
   20% { opacity: 1; transform: translate(-4em, -4em) rotate(14deg); }

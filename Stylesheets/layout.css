@@ -57,6 +57,9 @@ svg { display: block; }
 .haze-glass { left: 4em; top: 36em; width: 88em; height: 21em; opacity: .7; background-image: url("../images/haze-glass.webp"); }
 .fly { position: absolute; opacity: 0; }
 .fly img { width: 100%; }
+/* Летучая мышь: шестнадцать кадров взмаха лежат в одной ленте */
+.fly--bat { overflow: hidden; }
+.fly.fly--bat img { width: 1600%; max-width: none; }
 
 /* На тёмном болоте и сиреневом небе подпись другого цвета */
 [data-pot="iron"] .message { color: #efe3bd; }
