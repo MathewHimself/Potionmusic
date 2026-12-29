@@ -1083,7 +1083,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 20;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 21;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1096,14 +1096,13 @@
   const picture = (name, parent, className = '') => { const img = make('img', className, parent); img.src = image(name); img.alt = ''; img.draggable = false; return img; };
   const show = (el, name) => { const src = image(name); if (el.getAttribute('src') !== src) el.src = src; };
   /* Живой фон: место и размер в пикселях рисунка 1536×1024.
-     lamp мерцает на месте (фонари, окна, луна, шляпки грибов), wisp ещё и бродит (огоньки, феи),
+     lamp мерцает на месте (окно хижины, луна, шляпки грибов), wisp ещё и бродит (огоньки, феи),
      haze это дымка, fly летит: [рисунок, x, y, ширина, сдвиг по x, сдвиг по y, секунд на круг, начало круга] */
   const PLACES = {
     copper: {
-      haze: ['haze-copper', 'smoke-copper'],
-      lamp: [[130, 133, 150], [225, 92, 170], [358, 40, 150], [1156, 55, 140], [1341, 97, 170], [1498, 68, 150], [18, 222, 210], [38, 545, 230]],
-      fly: [['leaf', 1180, 250, 40, -760, 210, 11, 0], ['leaf', 1290, 380, 50, -800, 120, 13, 5], ['leaf', 1130, 420, 34, -640, 90, 10, 7], ['leaf', 1390, 300, 44, -1000, 230, 15, 10],
-        ['swallow', 60, 330, 84, 1250, -90, 30, 0], ['swallow', 20, 370, 58, 1250, -110, 30, 1.2]],
+      haze: ['haze-copper'],
+      fly: [['leaf', 1040, 110, 40, -560, 480, 11, 0], ['leaf', 1210, 170, 50, -640, 400, 13, 5], ['leaf', 400, 120, 34, 420, 470, 12, 7], ['leaf', 1290, 90, 44, -760, 500, 15, 10],
+        ['swallow', 330, 390, 84, 860, -130, 26, 0], ['swallow', 290, 430, 58, 860, -150, 26, 1.2]],
     },
     iron: {
       haze: ['haze-iron-far', 'haze-iron-near'],
@@ -1126,7 +1125,7 @@
     const place = document.querySelector(`.place--${id}`);
     if (place.childElementCount > 1) return;
     show(place.firstElementChild, `place-${id}`);
-    const { haze, lamp, wisp = [], fly } = PLACES[id];
+    const { haze, lamp = [], wisp = [], fly } = PLACES[id];
     haze.forEach((name) => make('i', `haze ${name}`, place));
     Object.entries({ lamp, wisp }).forEach(([kind, list]) => list.forEach(([x, y, size], i) => {
       const el = make('i', `${kind} ${kind}--${i % 3}`, place);
@@ -1672,7 +1671,7 @@
 
   /* Крышку тянут рукой. Чуть сдвинулась с котла, и зелье звучит, вернулась на котёл, и пауза */
   const lid = $('lid');
-  const REST = { x: -16.32, y: 17.54, turn: -65.2, size: .894 }, OFF = 4.5;       // где лежит снятая крышка и насколько её надо сдвинуть, в em сцены
+  const REST = { x: -16.22, y: 16.97, turn: -65.2, size: .984 }, OFF = 4.5;       // где лежит снятая крышка и насколько её надо сдвинуть, в em сцены
   let pull = null;
   lid.addEventListener('pointerdown', (e) => {
     if (e.button) return;

@@ -45,7 +45,6 @@ svg { display: block; }
 /* Дымка: у болота две полосы, которые стыкуются сами с собой, у остальных одно облако, которое плавает туда и обратно */
 .haze { position: absolute; background: center / 100% 100% no-repeat; }
 .haze-copper { left: 16em; top: 27.5em; width: 68em; height: 17em; opacity: .7; background-image: url("../images/haze-copper.webp"); }
-.smoke-copper { left: 31.25em; top: 24.7em; width: 9.4em; height: 14.1em; transform-origin: 48% 100%; background-image: url("../images/smoke-copper.webp"); }
 .haze-iron-far, .haze-iron-near { left: 0; width: 192em; height: 26.25em; background-size: 50% 100%; background-repeat: repeat-x; background-position: 0 0; }
 .haze-iron-far { top: 25em; opacity: .55; background-image: url("../images/haze-iron-far.webp"); }
 .haze-iron-near { top: 34em; opacity: .7; background-image: url("../images/haze-iron-near.webp"); }
@@ -109,10 +108,15 @@ svg { display: block; }
 /* Крышка: закрытая стоит на котле, снятая прислонена к нему слева */
 /* Пар стоит между котлом и крышкой: накрытый котёл парит из-за неё */
 .steam { left: 23.94em; top: -2.5em; width: 45em; height: 31em; pointer-events: none; }
-/* Крышка чуть шире горла и сидит чуть выше, чтобы края котла из-под неё не выглядывали. Снятая она прежнего размера */
-.lid { left: 35.93em; top: 18.62em; width: 21.18em; height: 11.02em; cursor: grab; touch-action: none; }
+.lid { left: 36.79em; top: 19.69em; width: 19.25em; height: 10.02em; cursor: grab; touch-action: none; }
+/* На котле крышка приподнята ровно настолько, чтобы закрыть края горла: у каждого котла оно своё */
+.lid { --lift: .1em; }
+[data-pot="iron"] .lid { --lift: .2em; }
+[data-pot="glass"] .lid { --lift: .45em; }
+.lid img { position: relative; top: calc(-1 * var(--lift)); }
+.is-open .lid img { top: 0; }
 .lid.is-held { z-index: 5; cursor: grabbing; }
-.is-open .lid { transform: translate(-16.32em, 17.54em) rotate(-65.2deg) scale(.894); }
+.is-open .lid { transform: translate(-16.22em, 16.97em) rotate(-65.2deg) scale(.984); }
 
 /* Лунки идут полукругом перед костром, --i это номер шага. В лунке лежит камень или пусто */
 .stones { --gap: 2.62em; --bend: 3.3em; left: 46.4em; top: 49em; }
