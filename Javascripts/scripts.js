@@ -1083,7 +1083,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 16;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 17;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1335,10 +1335,14 @@
       });
     }
     told = { badge };
+    const { left, right, bottom } = badge.getBoundingClientRect();
+    placeTip((left + right) / 2, bottom + 6);
+  };
+  const placeTip = (x, y) => {
     tip.classList.add('is-shown');
-    const { left, right, bottom } = badge.getBoundingClientRect(), half = tip.offsetWidth / 2;
-    tip.style.left = `${clamp((left + right) / 2, half + 8, innerWidth - half - 8)}px`;
-    tip.style.top = `${bottom + 6}px`;
+    const half = tip.offsetWidth / 2;
+    tip.style.left = `${clamp(x, half + 8, innerWidth - half - 8)}px`;
+    tip.style.top = `${Math.min(y, innerHeight - tip.offsetHeight - 8)}px`;
   };
   const makeBadge = (effect) => {
     const { herbs, color } = effect;
@@ -1551,7 +1555,7 @@
     if (!CALM.matches) $('pot').style.transform = playing && brew.fire === HOT ? `translate(${rand(-.06, .06)}em, ${rand(-.06, .06)}em)` : '';
     /* Верёвка и пар рисуются по очереди, каждый тридцать раз в секунду. Кружкам хватает пяти */
     pace.lag += (Math.min(100, gap) - pace.lag) * .03;
-    if (now - pace.badges > 200) { pace.badges = now; drawDissolving(); }
+    if (now - pace.badges > 200) { pace.badges = now; drawDissolving(); if (reader.on) readCharm(); }
     if (now - pace.rope > 30) { drawCharms(now / 1000, Math.min(.1, (now - pace.rope) / 1000)); pace.rope = now; }
     else if (now - pace.steam > pace.every) { steam.draw(Math.min(.1, (now - pace.steam) / 1000)); pace.steam = now; }
     requestAnimationFrame(frame);
@@ -1824,13 +1828,43 @@
       y: p.y,
     };
   };
+  /* Подсказка у оберега: какая это нота и что с ней делать. У пустого узелка: почему здесь тихо */
+  let grab = null;
+  const NOTE_NAMES = ['до', 'до-диез', 'ре', 'ми-бемоль', 'ми', 'фа', 'фа-диез', 'соль', 'соль-диез', 'ля', 'си-бемоль', 'си'];
+  const CHARM_NAMES = { copper: 'Колокольчик', iron: 'Клык', glass: 'Кристалл' };
+  const reader = { x: 0, y: 0, on: false, text: '' };
+  const readCharm = () => {
+    const at = reader.on && placeAt({ clientX: reader.x, clientY: reader.y }), i = at && (grab ? grab.i : at.i);
+    const step = at && brew.steps[i], x = at && placeX(i), end = step ? charms[i].y + 14 : at && ropeY(x);
+    const close = at && (grab || (step ? at.y > end - 26 && at.y < end + 22 : Math.abs(at.y - end) < 14));
+    if (!close) {
+      if (told?.charm) hideTip();
+      reader.text = '';
+      return;
+    }
+    const lines = step ? [
+      CHARM_NAMES[brew.pot],
+      `Нота мелодии: ${NOTE_NAMES[wrap(pitchOf(step.row), 12)]}${step.split > 1 ? `, звучит ${step.split} ${step.split < 5 ? 'раза' : 'раз'} подряд` : ''}`,
+      'Чем короче нитка, тем выше звук',
+      'Тяни вверх или вниз, чтобы сменить ноту. Клик снимет оберег',
+    ] : ['Пустой узелок', 'Здесь пауза, мелодия молчит', 'Клик под верёвкой повесит оберег'];
+    const spot = new DOMPoint(x, ROPE.low + 34).matrixTransform(rope.getScreenCTM()), text = lines.join() + i;
+    if (text !== reader.text || !told?.charm) {
+      hideTip();
+      tip.replaceChildren();
+      lines.forEach((line, k) => make(k ? 'p' : 'b', k === lines.length - 1 ? 'tip__how' : '', tip, line));
+      reader.text = text;
+      told = { charm: true };
+    }
+    placeTip(spot.x, spot.y);
+  };
+  rope.addEventListener('pointerleave', () => { if (!grab) { reader.on = false; readCharm(); } });
   const hang = (i, row) => {
     const old = brew.steps[i];
     if (old && old.row === row) return;
     brew.steps[i] = note(row, old ? old.split : 1);
     preview(row);
   };
-  let grab = null;
   rope.addEventListener('pointerdown', (e) => {
     if (e.button) return;
     rope.setPointerCapture(e.pointerId);
@@ -1841,18 +1875,21 @@
     if (!grab.was) hang(i, row);
   });
   rope.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse' || grab) { Object.assign(reader, { x: e.clientX, y: e.clientY, on: true }); readCharm(); }
     if (!grab || grab.i >= brew.steps.length) return;
     const { row, y } = placeAt(e);
     if (!grab.moved && Math.abs(y - grab.y) < 7) return;
     if (!grab.moved) { grab.moved = true; grab.shift = brew.steps[grab.i] ? brew.steps[grab.i].row - row : 0; }
     hang(grab.i, clamp(row + grab.shift, 0, ROWS - 1));
   });
-  rope.addEventListener('pointerup', () => {
+  rope.addEventListener('pointerup', (e) => {
     if (grab && grab.was && !grab.moved) { brew.steps[grab.i] = null; say('Оберег снят, здесь пауза'); }
     else if (grab) say('Нота изменилась');
     grab = null;
+    if (e.pointerType !== 'mouse') reader.on = false;
+    readCharm();
   });
-  rope.addEventListener('pointercancel', () => { grab = null; });
+  rope.addEventListener('pointercancel', () => { grab = null; reader.on = false; readCharm(); });
   rope.addEventListener('blur', () => { cursor.at = -1; });
   rope.addEventListener('keydown', (e) => {
     const way = { ArrowLeft: -1, ArrowRight: 1 }[e.code], lift = { ArrowUp: 1, ArrowDown: -1 }[e.code];

@@ -221,11 +221,12 @@ svg { display: block; }
 .dissolving { position: absolute; z-index: 3; left: 12.4rem; top: 3.75rem; width: calc(50vw - 27rem); max-width: 19rem; display: flex; flex-wrap: wrap; gap: .7em .8em; font-size: 1rem; pointer-events: none; }
 /* Много эффектов сразу: кружки мельче, чтобы все поместились между меню котла и верёвкой */
 .dissolving.is-full { font-size: .75rem; }
-.tip { position: fixed; z-index: 8; left: 0; top: 0; width: max-content; padding: .5rem 1rem .6rem; text-align: center; transform: translateX(-50%); visibility: hidden; pointer-events: none; }
+.tip { position: fixed; z-index: 8; left: 0; top: 0; width: max-content; max-width: 17.5rem; padding: .85rem 1.1rem .75rem; text-align: center; transform: translateX(-50%); visibility: hidden; pointer-events: none; }
 .tip.is-shown { visibility: visible; }
 .tip::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("../images/ribbon.svg") center / 100% 100% no-repeat; filter: drop-shadow(0 .2em .2em rgb(30 16 8 / .35)); }
 .tip b { display: block; font: 700 1.25rem/1.2 var(--title); }
 .tip p { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .15rem; font: 500 1rem/1.2 var(--text); color: var(--note); }
+.tip__how { font-style: italic; }
 .tip span { display: flex; align-items: center; gap: .3rem; }
 .tip img { width: 1.9rem; height: 1.9rem; object-fit: contain; }
 .badge { pointer-events: auto; position: relative; width: 4.475em; height: 4.475em; }
