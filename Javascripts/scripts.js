@@ -1083,7 +1083,7 @@
      Картинка
      ========================================================================== */
 
-  const VERSION = 14;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
+  const VERSION = 15;                     // меняется вместе с ?v= в index.html, чтобы браузер не показывал старые рисунки
   const image = (name) => `images/${name}.webp?v=${VERSION}`;
   const make = (tag, className, parent, text) => {
     const el = document.createElement(tag);
@@ -1317,7 +1317,31 @@
   /* Кружки растворяющихся трав: янтарная дуга показывает, сколько осталось */
   const RING = 2 * Math.PI * 30;
   const badges = new Map();
-  const makeBadge = ({ herbs, color }) => {
+  /* Подсказка у кружка: у травы название, у реакции ещё и травы, из которых она получилась */
+  const tip = $('tip');
+  let told = null;
+  const hideTip = () => { clearTimeout(told?.timer); told = null; tip.classList.remove('is-shown'); };
+  const showTip = (badge, { herbs, name }) => {
+    hideTip();
+    tip.replaceChildren();
+    make('b', '', tip, name || herbs[0].name);
+    if (name) {
+      const recipe = make('p', '', tip);
+      herbs.forEach((h, i) => {
+        if (i) make('i', '', recipe, '+');
+        const herb = make('span', '', recipe);
+        picture(`herb-${h.id}`, herb);
+        herb.append(h.name);
+      });
+    }
+    told = { badge };
+    tip.classList.add('is-shown');
+    const { left, right, bottom } = badge.getBoundingClientRect(), half = tip.offsetWidth / 2;
+    tip.style.left = `${clamp((left + right) / 2, half + 8, innerWidth - half - 8)}px`;
+    tip.style.top = `${bottom + 6}px`;
+  };
+  const makeBadge = (effect) => {
+    const { herbs, color } = effect;
     const badge = make('div', herbs.length > 1 ? 'badge badge--pair' : 'badge');
     if (color) badge.style.setProperty('--amber', color);
     const ring = svg('svg', { viewBox: '0 0 72 72' }, badge);
@@ -1325,6 +1349,12 @@
     svg('circle', { cx: 36, cy: 36, r: 30 }, ring);
     badge.left = svg('circle', { class: 'badge__left', cx: 36, cy: 36, r: 30, transform: 'rotate(-90 36 36)', 'stroke-dasharray': RING }, ring);
     herbs.forEach((h) => picture(`herb-${h.id}`, badge));
+    badge.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') showTip(badge, effect); });
+    badge.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideTip(); });
+    badge.addEventListener('click', () => {                 // на телефоне подсказка открывается касанием и сама уходит
+      showTip(badge, effect);
+      told.timer = setTimeout(hideTip, 3000);
+    });
     return badge;
   };
   const drawDissolving = () => {
@@ -1332,11 +1362,11 @@
     const paired = new Set(brews.flatMap((b) => b.herbs));
     const list = [
       ...dissolving.filter((d) => !paired.has(d.herb)).map((d) => ({ key: d.herb.id, herbs: [d.herb], age: d.age })),
-      ...brews.map((b) => ({ key: b.reaction.id, herbs: b.herbs, age: b.age, color: b.reaction.color })),
+      ...brews.map((b) => ({ key: b.reaction.id, herbs: b.herbs, age: b.age, color: b.reaction.color, name: b.reaction.name })),
     ];
     const keys = list.map((d) => d.key), box = $('dissolving');
     if (keys.length !== badges.size || keys.some((key) => !badges.has(key))) {
-      for (const [key, badge] of badges) if (!keys.includes(key)) { badge.remove(); badges.delete(key); }
+      for (const [key, badge] of badges) if (!keys.includes(key)) { if (told?.badge === badge) hideTip(); badge.remove(); badges.delete(key); }
       list.forEach((d) => { if (!badges.has(d.key)) { badges.set(d.key, makeBadge(d)); box.append(badges.get(d.key)); } });
       box.classList.toggle('is-full', list.length > 4);
       markFriends();

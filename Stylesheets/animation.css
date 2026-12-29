@@ -25,6 +25,7 @@
 .stone__art { animation: knock .25s ease-out; }
 .card { animation: unroll .16s ease-out; }
 .dissolving { transition: left .2s ease-out, top .2s ease-out; }
+.tip.is-shown { animation: tell .14s ease-out; }
 .badge { animation: pop .3s cubic-bezier(.2, 1.4, .5, 1); }
 
 .burst.is-lit::before { animation: glow .8s ease-out; }
@@ -51,6 +52,7 @@
 @keyframes land { from { transform: translateY(-2em); } }
 @keyframes flare { 30% { transform: scale(1.1, 1.14); } }
 @keyframes knock { 30% { transform: translateY(-.4em) scale(1.08, .94); } }
+@keyframes tell { from { opacity: 0; transform: translate(-50%, -.4rem); } }
 @keyframes unroll { from { opacity: 0; transform: translateY(-.4em); } }
 @keyframes pop { from { transform: scale(.3); opacity: 0; } }
 
